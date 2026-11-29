@@ -10,36 +10,36 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-dotnet@v4
         with:
-          python-version: "3.12"
-      - name: Abhaengigkeiten installieren
-        run: pip install -r app/requirements.txt pytest pyinstaller
-      - name: Tests unter Windows
-        working-directory: app
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: python -m pytest -q
-      - name: Programm bauen (PyInstaller)
-        working-directory: app
-        run: pyinstaller --noconfirm --windowed --name AVTool --add-data "avtool/data/klauseln.json;avtool/data" --add-data "avtool/data/recht.json;avtool/data" main.py
-      - name: Starttest der gebauten EXE
-        working-directory: app
+          dotnet-version: "8.0.x"
+      - name: Tests der Fachlogik
+        run: dotnet test tests/AVTool.Tests/AVTool.Tests.csproj -c Release --nologo
+      - name: EXE bauen (self-contained, eine Datei)
+        run: >
+          dotnet publish src/AVTool.App/AVTool.App.csproj -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+          -p:DebugType=none -o publish
+      - name: Selbsttest der fertigen EXE (mit Bildschirmfotos)
         shell: pwsh
         env:
-          QT_QPA_PLATFORM: offscreen
           AVTOOL_SELBSTTEST: "1"
           AVTOOL_DATEN: ${{ runner.temp }}\avtool-selbsttest
         run: |
-          $p = Start-Process -FilePath "dist\AVTool\AVTool.exe" -PassThru -Wait
-          if ($p.ExitCode -ne 0) { throw "Selbsttest der EXE fehlgeschlagen (Exitcode $($p.ExitCode))" }
-          if (-not (Test-Path "$env:AVTOOL_DATEN\selbsttest_ok.txt")) { throw "Selbsttest hat kein Ergebnis geschrieben" }
+          $p = Start-Process -FilePath "publish\AVTool.exe" -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); throw "Selbsttest: Zeitueberschreitung" }
+          if (Test-Path "$env:AVTOOL_DATEN\selbsttest_fehler.txt") { Get-Content "$env:AVTOOL_DATEN\selbsttest_fehler.txt"; throw "Selbsttest fehlgeschlagen" }
+          if (-not (Test-Path "$env:AVTOOL_DATEN\selbsttest_ok.txt")) { throw "Selbsttest hat kein Ergebnis geschrieben (Exitcode $($p.ExitCode))" }
           Get-Content "$env:AVTOOL_DATEN\selbsttest_ok.txt"
-      - name: Fehlerprotokoll des Selbsttests
-        if: failure()
-        shell: pwsh
-        run: if (Test-Path "${{ runner.temp }}\avtool-selbsttest\selbsttest_fehler.txt") { Get-Content "${{ runner.temp }}\avtool-selbsttest\selbsttest_fehler.txt" }
-      - uses: actions/upload-artifact@v4
+      - name: Bildschirmfotos hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bildschirmfotos
+          path: ${{ runner.temp }}\avtool-selbsttest\bilder
+          if-no-files-found: ignore
+      - name: Programm hochladen
+        uses: actions/upload-artifact@v4
         with:
           name: AVTool-Windows
-          path: app/dist/AVTool
+          path: publish/AVTool.exe
