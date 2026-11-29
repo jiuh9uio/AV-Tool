@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -43,3 +45,14 @@ jobs:
         with:
           name: AVTool-Windows
           path: publish/AVTool.exe
+      - name: Release veroeffentlichen (einmal je Versionsnummer)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [xml]$x = Get-Content src/AVTool.App/AVTool.App.csproj
+          $v = "v" + ($x.Project.PropertyGroup.Version | Select-Object -First 1)
+          gh release view $v *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host "Release $v existiert bereits."; $global:LASTEXITCODE = 0; exit 0 }
+          gh release create $v publish/AVTool.exe --target $env:GITHUB_SHA --title "AVTool $v - Smart Contract & Agreement Management" --notes-file docs/Release.md
+          if ($LASTEXITCODE -ne 0) { throw "Release konnte nicht erstellt werden" }

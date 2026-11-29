@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22386A"/><stop offset="0.6" stop-color="#14213D"/><stop offset="1" stop-color="#0B1426"/></linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9EEF6"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4DC7C"/><stop offset="0.5" stop-color="#C9A227"/><stop offset="1" stop-color="#9C7A12"/></linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1FB39B"/><stop offset="1" stop-color="#0B6A5B"/></linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="10"/><feComponentTransfer><feFuncA type="linear" slope="0.45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="none" stroke="#C9A227" stroke-opacity="0.55" stroke-width="5"/>
+  <!-- Gespraechsblase (Absprache) -->
+  <g filter="url(#sh)">
+    <path d="M300 62 h112 a26 26 0 0 1 26 26 v52 a26 26 0 0 1 -26 26 h-18 v30 l-32 -30 h-62 a26 26 0 0 1 -26 -26 v-52 a26 26 0 0 1 26 -26 z" fill="url(#teal)"/>
+    <g fill="#FFFFFF"><circle cx="322" cy="114" r="10"/><circle cx="356" cy="114" r="10"/><circle cx="390" cy="114" r="10"/></g>
+  </g>
+  <!-- Vertrag -->
+  <g transform="rotate(-6 230 290)" filter="url(#sh)">
+    <rect x="92" y="118" width="262" height="318" rx="24" fill="url(#paper)"/>
+    <path d="M92 142 a24 24 0 0 1 24 -24 h214 a24 24 0 0 1 24 24 v36 h-262 z" fill="#0F1B36"/>
+    <rect x="116" y="140" width="104" height="14" rx="7" fill="#FFFFFF"/>
+    <text x="322" y="166" font-family="Georgia, 'DejaVu Serif', serif" font-size="40" font-weight="bold" fill="url(#gold)" text-anchor="middle">§</text>
+    <g>
+      <circle cx="128" cy="218" r="15" fill="url(#teal)"/><path d="M120 218 l6 7 l11 -13" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="156" y="209" width="170" height="16" rx="8" fill="#B4C0D4"/>
+      <circle cx="128" cy="268" r="15" fill="url(#teal)"/><path d="M120 268 l6 7 l11 -13" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="156" y="259" width="140" height="16" rx="8" fill="#B4C0D4"/>
+    </g>
+    <line x1="116" y1="388" x2="262" y2="388" stroke="#8793A8" stroke-width="4" stroke-linecap="round"/>
+    <path d="M122 376 c 12 -44, 26 -48, 22 -10 c -2 22, 16 -34, 30 -32 c 16 2, -10 46, 8 38 c 16 -7, 20 -36, 34 -32 c 12 3, -4 30, 10 30 c 12 0, 16 -18, 30 -20"
+          stroke="#1B2C6B" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- Siegel -->
+  <g transform="translate(366 372)" filter="url(#sh)">
+    <path d="M-26 34 l-16 76 l42 -26 l42 26 l-16 -76 z" fill="#9C7A12"/>
+    <g fill="url(#gold)"><circle r="60"/>
+      <circle cx="0" cy="-62" r="12"/><circle cx="44" cy="-44" r="12"/><circle cx="62" cy="0" r="12"/><circle cx="44" cy="44" r="12"/><circle cx="0" cy="62" r="12"/><circle cx="-44" cy="44" r="12"/><circle cx="-62" cy="0" r="12"/><circle cx="-44" cy="-44" r="12"/></g>
+    <circle r="43" fill="none" stroke="#FFF6CF" stroke-width="4"/>
+    <path d="M-20 2 l14 16 l28 -33" stroke="#FFFFFF" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

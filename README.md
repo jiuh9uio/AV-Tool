@@ -31,7 +31,7 @@ Weitere Ansichten (Aufnahmen vom Windows-Build-Server): [Übersicht](docs/bilder
 - **Nicht** getestet: Bedienung auf dem echten Tablet (Finger/Stift), echter E-Mail-Versand.
 - **Rechtsinhalte:** 52 Klauseln sind ungeprüfte Entwürfe, 121 Normverweise sind nicht verifiziert, keine
   Rechtsprechung hinterlegt. Die Prüfung ist eine Regelprüfung, keine Rechtsberatung.
-- **Logo:** Platzhalter; das Handwerkermaus-Logo wird eingebaut, sobald die Datei vorliegt.
+- **Programmsymbol:** eigenes Icon (Vertrag mit Siegel und Gesprächsblase); ein Handwerkermaus-Logo kann nachträglich eingesetzt werden.
 - Nicht implementiert: OAuth 2.0, qualifizierte Signatur, Online-Abgleich der Rechtsdatenbank, KI-Anbindung.
 
 ## Dokumentation
