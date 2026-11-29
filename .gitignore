@@ -5,3 +5,6 @@ __pycache__/
 *.spec
 AVTool-Daten/
 .pytest_cache/
+bin/
+obj/
+publish/

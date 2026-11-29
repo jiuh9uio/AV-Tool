@@ -1,0 +1,29 @@
+<Window x:Class="AVTool.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Smart Contract &amp; Agreement Management" Width="1366" Height="800" MinWidth="1100" MinHeight="680"
+        WindowState="Maximized" Background="{StaticResource Canvas}" FontFamily="{StaticResource Ui}"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal" Icon="Assets/app.ico">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="SideCol" Width="264"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Border x:Name="Side" Background="{StaticResource SideGradient}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="22,24,16,6">
+                    <Image x:Name="LogoImg" Width="52" Height="52"/>
+                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Vertrags-" Foreground="White" FontSize="19" FontWeight="SemiBold" FontFamily="{StaticResource UiDisplay}"/>
+                        <TextBlock Text="management" Foreground="White" FontSize="19" FontWeight="SemiBold" FontFamily="{StaticResource UiDisplay}" Margin="0,-4,0,0"/>
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock x:Name="UserInfo" DockPanel.Dock="Top" Foreground="{StaticResource InkMuted}" FontSize="12.5" Margin="24,2,16,14"/>
+                <Button x:Name="BtnNeu" DockPanel.Dock="Top" Content="＋  Neue Absprache" Style="{StaticResource BtnGold}" Margin="16,0,16,16" MinHeight="54"/>
+                <Button x:Name="BtnExit" DockPanel.Dock="Bottom" Content="Beenden" Style="{StaticResource BtnGhost}" Foreground="{StaticResource SideText}" Margin="16,8,16,18"/>
+                <StackPanel x:Name="NavPanel"/>
+            </DockPanel>
+        </Border>
+        <ContentControl x:Name="Host" Grid.Column="1" Focusable="False"/>
+    </Grid>
+</Window>

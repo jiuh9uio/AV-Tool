@@ -1,0 +1,180 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Threading;
+using AVTool.App.Dialogs;
+using AVTool.App.Views;
+using AVTool.Core;
+
+namespace AVTool.App;
+
+public partial class App : Application
+{
+    /// <summary>Datenordner: neben dem Programm (portabel); falls dort nicht schreibbar, im Benutzerprofil.</summary>
+    public static string DataDir()
+    {
+        var env = Environment.GetEnvironmentVariable("AVTOOL_DATEN");
+        if (!string.IsNullOrEmpty(env)) { Directory.CreateDirectory(env); return env; }
+        var d = Path.Combine(AppContext.BaseDirectory, "AVTool-Daten");
+        try
+        {
+            Directory.CreateDirectory(d);
+            var probe = Path.Combine(d, ".schreibtest");
+            File.WriteAllText(probe, "ok");
+            File.Delete(probe);
+            return d;
+        }
+        catch
+        {
+            d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AVTool-Daten");
+            Directory.CreateDirectory(d);
+            return d;
+        }
+    }
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        Mail.Secrets = new WindowsSecretStore();
+        Mail.OutlookSender = OutlookSender.Send;
+        if (Environment.GetEnvironmentVariable("AVTOOL_SELBSTTEST") == "1") { Shutdown(Selbsttest()); return; }
+        DispatcherUnhandledException += (_, ev) =>
+        {
+            try { Audit.LogEvent("FEHLER", "UI", "", ev.Exception.ToString()); } catch { /* ohne Protokoll weiter */ }
+            MessageBox.Show("Unerwarteter Fehler: " + ev.Exception.Message, "Smart Contract & Agreement Management", MessageBoxButton.OK, MessageBoxImage.Error);
+            ev.Handled = true;
+        };
+        try
+        {
+            Db.OpenDb(Path.Combine(DataDir(), "avtool.db"));
+            Paths.EnsureFolders();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Die Datenbank konnte nicht geöffnet werden:\n" + ex.Message, "Smart Contract & Agreement Management", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
+        if (new PinDialog("Anmeldung", null, true).ShowDialog() != true) { Shutdown(0); return; }
+        Backup.AutoBackupIfDue();
+        var win = new MainWindow();
+        MainWindow = win;
+        win.Closed += (_, _) => { Db.CloseDb(); Shutdown(0); };
+        win.Show();
+        if (Security.IsDefaultPin(Security.UserName)) Ui.Info("Sie verwenden noch die Start-PIN 0000. Bitte ändern Sie die PIN unter »Einstellungen > Benutzer und PIN«.");
+        win.Erinnerungen();
+    }
+
+    private static void Pump()
+    {
+        Current.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
+    }
+
+    /// <summary>Selbsttest der fertigen EXE (laeuft auf dem Build-Server): Datenbank anlegen, alle Bildschirme aufbauen,
+    /// Kernprozess bis zur unterzeichneten PDF, Bildschirmfotos speichern. Ergebnis: selbsttest_ok.txt bzw. selbsttest_fehler.txt.</summary>
+    private int Selbsttest()
+    {
+        var dir = DataDir();
+        var schritt = "Start";
+        try
+        {
+            Ui.TestMode = true;
+            var dbPfad = Path.Combine(dir, "selbsttest.db");
+            if (File.Exists(dbPfad)) File.Delete(dbPfad);
+            Db.OpenDb(dbPfad);
+            Paths.EnsureFolders();
+            if (!Security.Login("Administrator", "0000")) throw new Exception("Anmeldung fehlgeschlagen");
+            foreach (var (k, v) in new[] { ("FIRMA_NAME", "Hotel & Restaurant Elbblick GmbH"), ("FIRMA_ANSCHRIFT", "Uferweg 5, 01067 Dresden"), ("FIRMA_VERTRETER", "Geschäftsführerin Anna Test"),
+                         ("FIRMA_EMAIL", "info@example.org"), ("FIRMA_REGISTER", "Amtsgericht Dresden HRB 00000"), ("FIRMA_BANK", "IBAN DE00 0000 0000 0000 0000 00") })
+                Db.SetCfg(k, v);
+            var shots = Path.Combine(dir, "bilder");
+            Directory.CreateDirectory(shots);
+            var win = new MainWindow { WindowState = WindowState.Normal, Width = 1366, Height = 800, Left = 0, Top = 0 };
+            MainWindow = win;
+            win.Show();
+            void Shot(string name) { Pump(); Ui.Shot((FrameworkElement)win.Content, Path.Combine(shots, name + ".png")); }
+
+            schritt = "Daten";
+            var kid = Agreement.NewKunde(new Row { ["Typ"] = "B2C", ["Anrede"] = "Frau", ["Vorname"] = "Erika", ["Nachname"] = "Mustermann", ["Strasse"] = "Hauptstraße 1", ["PLZ"] = "01067", ["Ort"] = "Dresden", ["Email"] = "kunde@example.org" });
+            var vid = Agreement.NewVorgang(kid, "Hochzeit");
+            var v = Agreement.GetVorgang(vid);
+            v["Datum"] = DateTime.Today.AddDays(200); v["Beginn"] = "16:00"; v["Ende"] = "23:00"; v["Personen"] = 80; v["MindestPersonen"] = 70; v["RaumID"] = 2;
+            v["Vegetarier"] = 6; v["Veganer"] = 2; v["Kinder"] = 5; v["KinderAlter"] = "3 bis 9 Jahre"; v["Allergien"] = "1 x Nüsse, 1 x Gluten"; v["HotelBenoetigt"] = 1; v["HotelZimmer"] = 8; v["HotelNaechte"] = 1;
+            v["AnzahlungProzent"] = 30; v["AnzahlungFaellig"] = DateTime.Today.AddDays(14); v["Serviceform"] = "Menü";
+            Agreement.SaveVorgang(v);
+            Shot("01_uebersicht");
+
+            schritt = "Vorgang oeffnen";
+            win.OpenVorgang(vid);
+            var page = (VorgangPage)win.Current!;
+            Shot("02_absprache_auftraggeber");
+            page.ShowStep(2);
+            Shot("03_absprache_gaeste_verpflegung");
+            schritt = "Leistungen";
+            page.ShowTab(1);
+            foreach (var id in new[] { 1, 14, 20 }) page.AddLeistung(id);
+            page.ApplyNoShow();
+            Shot("04_leistungen_menue");
+            page.ToggleKundenmodus();
+            Shot("05_leistungen_kundenmodus");
+            page.ToggleKundenmodus();
+            schritt = "Kalkulation";
+            page.ShowTab(2);
+            Shot("06_kalkulation");
+            schritt = "Vertrag";
+            page.ShowTab(3);
+            Shot("07_vertrag_vorschau");
+            page.SaveVersion();
+            page.RunCheck();
+            Shot("08_vertrag_pruefung");
+            page.Approve();
+            var cid = Contract.LatestContractId(vid);
+            schritt = "Abschluss";
+            page.ShowTab(5);
+            page.SetBestaetigt(true);
+            foreach (var rolle in new[] { "KUNDE", "FIRMA" })
+            {
+                var dlg = new SignatureDialog(cid, rolle);
+                dlg.Show();
+                dlg.AddStroke(Enumerable.Range(0, 40).Select(i => new Point(60 + i * 9, 150 + Math.Sin(i / 2.0) * 45)));
+                dlg.AddStroke(new[] { new Point(430, 110), new Point(470, 190), new Point(520, 120) });
+                Pump();
+                if (rolle == "KUNDE") Ui.Shot((FrameworkElement)dlg.Content, Path.Combine(shots, "09_unterschrift.png"));
+                dlg.Accept();
+                dlg.Close();
+            }
+            page.AFinal();
+            var c = Contract.GetContract(cid);
+            if (c.N("Gesperrt") != 1 || !File.Exists(c.S("PdfPfad")) || new FileInfo(c.S("PdfPfad")).Length < 5000) throw new Exception("Finale PDF fehlt oder ist zu klein");
+            File.Copy(c.S("PdfPfad"), Path.Combine(shots, "vertrag_unterzeichnet.pdf"), true);
+            Shot("10_abschluss");
+            schritt = "Akte";
+            page.ShowTab(4);
+            Shot("11_vorgangsakte");
+            schritt = "Stammdaten";
+            win.ShowDashboard();
+            Shot("12_uebersicht_mit_vorgang");
+            foreach (var (tbl, titel, recht) in new[] { ("tblKatalog", "Leistungen und Preise", "KATALOG_PFLEGEN"), ("tblRegeln", "Beratungsregeln", "RICHTLINIEN"), ("tblKlauseln", "Klauselbibliothek", "KLAUSELN_PFLEGEN"), ("tblRecht", "Rechtsdatenbank", "RECHT_PFLEGEN") })
+            {
+                var tp = new TablePage(tbl, titel, recht);
+                win.Show(tp);
+                if (tp.Count == 0) throw new Exception("Tabelle leer: " + tbl);
+                tp.SelectFirst();
+                Shot("13_" + tbl);
+            }
+            win.Show(new SettingsPage(win));
+            Shot("14_einstellungen");
+            var login = new PinDialog("Anmeldung", null, true);
+            login.Show(); Pump();
+            Ui.Shot((FrameworkElement)login.Content, Path.Combine(shots, "00_anmeldung.png"));
+            login.Close();
+            File.WriteAllText(Path.Combine(dir, "selbsttest_ok.txt"), $"Selbsttest bestanden: {Path.GetFileName(c.S("PdfPfad"))} ({new FileInfo(c.S("PdfPfad")).Length} Bytes), PDF-Prüfwert {c.S("PdfHash")}\n");
+            Db.CloseDb();
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            File.WriteAllText(Path.Combine(dir, "selbsttest_fehler.txt"), $"Schritt: {schritt}\n{ex}\nLetzte Meldung: {Ui.LastMessage}\n");
+            return 1;
+        }
+    }
+}

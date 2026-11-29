@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{43F346F2-9CFB-4D04-AAC3-0BAA6D420586}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AVTool.Core", "src\AVTool.Core\AVTool.Core.csproj", "{9B497CF4-42EE-49FE-8F85-76599581D78F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{5DC4B85A-BB37-45C4-9DCA-287086338997}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AVTool.Tests", "tests\AVTool.Tests\AVTool.Tests.csproj", "{A02BB764-373F-4069-952F-4256CE58D1AB}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{9B497CF4-42EE-49FE-8F85-76599581D78F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9B497CF4-42EE-49FE-8F85-76599581D78F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9B497CF4-42EE-49FE-8F85-76599581D78F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9B497CF4-42EE-49FE-8F85-76599581D78F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A02BB764-373F-4069-952F-4256CE58D1AB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A02BB764-373F-4069-952F-4256CE58D1AB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A02BB764-373F-4069-952F-4256CE58D1AB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A02BB764-373F-4069-952F-4256CE58D1AB}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{9B497CF4-42EE-49FE-8F85-76599581D78F} = {43F346F2-9CFB-4D04-AAC3-0BAA6D420586}
+		{A02BB764-373F-4069-952F-4256CE58D1AB} = {5DC4B85A-BB37-45C4-9DCA-287086338997}
+	EndGlobalSection
+EndGlobal
