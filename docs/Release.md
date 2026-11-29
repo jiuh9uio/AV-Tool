@@ -8,6 +8,15 @@ kein Excel, kein Browser, kein Server, kein .NET erforderlich.
 - Windows meldet beim ersten Start möglicherweise einen unbekannten Herausgeber (die EXE ist nicht signiert):
   „Weitere Informationen" > „Trotzdem ausführen".
 
+### Neu in 2.1.0
+- **Einfacher:** nur noch vier Menüpunkte (Übersicht, Vorgänge, Artikel & Preise, Einstellungen) und vier Schritte
+  im Vorgang (Absprache, Leistungen, Vertrag, Unterschrift). Seltenes liegt unter „Einstellungen".
+- **Artikel anlegen in einem Fenster:** Bereich antippen, Artikel antippen oder „＋ Neuer Artikel" – auch direkt
+  im Vorgang.
+- **Ohne Tastatur:** Uhrzeit, Datum, Preise und Mengen werden angetippt (Auswahl bzw. Ziffernblock).
+- **Reaktion:** Reiter werden erst bei Bedarf aufgebaut, Touch-Wartezeiten von Windows sind abgeschaltet;
+  „Einstellungen > Systemdiagnose" zeigt Grafikbeschleunigung und langsame Aktionen.
+
 ### Enthalten
 Abspracheassistent mit Standardfragen und eigenen Beratungsregeln, Leistungen und Menükonfigurator mit unverbindlichen
 Preisempfehlungen, No-Show-Vorschlag, Kalkulation, Vertragsgenerator mit Regelprüfung, Unterschrift auf dem Display,

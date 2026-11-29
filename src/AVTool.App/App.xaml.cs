@@ -31,6 +31,17 @@ public partial class App : Application
         }
     }
 
+    public App()
+    {
+        // Auf Wunsch (Einstellungen > Systemdiagnose): Touch ueber die Windows-Zeigereingabe statt ueber die aeltere Stift-Schnittstelle.
+        try
+        {
+            if (File.Exists(Path.Combine(DataDir(), "zeigereingabe.an")))
+                AppContext.SetSwitch("Switch.System.Windows.Input.Stylus.EnablePointerSupport", true);
+        }
+        catch { /* Standardverarbeitung */ }
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -155,7 +166,17 @@ public partial class App : Application
             schritt = "Stammdaten";
             Messen("Übersicht", () => win.ShowDashboard());
             Shot("12_uebersicht_mit_vorgang");
-            foreach (var (tbl, titel, recht) in new[] { ("tblKatalog", "Leistungen und Preise", "KATALOG_PFLEGEN"), ("tblRegeln", "Beratungsregeln", "RICHTLINIEN"), ("tblKlauseln", "Klauselbibliothek", "KLAUSELN_PFLEGEN"), ("tblRecht", "Rechtsdatenbank", "RECHT_PFLEGEN") })
+            var ap = new ArtikelPage();
+            Messen("Artikel & Preise", () => win.Show(ap));
+            if (ap.Count == 0) throw new Exception("Artikelliste leer");
+            Shot("13_artikel");
+            void DlgShot(Window d, string name) { d.Show(); Pump(); Ui.Shot((FrameworkElement)d.Content, Path.Combine(shots, name + ".png")); d.Close(); }
+            DlgShot(new ArtikelDialog(14), "13a_artikel_aendern");
+            DlgShot(new TimeDialog("18:30"), "13b_uhrzeit");
+            DlgShot(new NumDialog("Preis in Euro", 49.9, true), "13c_ziffernblock");
+            DlgShot(new DateDialog(DateTime.Today.AddDays(200)), "13d_datum");
+            DlgShot(new DiagnoseDialog(), "13e_systemdiagnose");
+            foreach (var (tbl, titel, recht) in new[] { ("tblRegeln", "Beratungsregeln", "RICHTLINIEN"), ("tblKlauseln", "Klauselbibliothek", "KLAUSELN_PFLEGEN"), ("tblRecht", "Rechtsdatenbank", "RECHT_PFLEGEN") })
             {
                 var tp = new TablePage(tbl, titel, recht);
                 win.Show(tp);

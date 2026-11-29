@@ -29,12 +29,12 @@ Anmeldung: Benutzer **Administrator**, Start-PIN **0000**.
 
 1. **Einstellungen > Benutzer und PIN:** PINs ändern.
 2. **Einstellungen > Firma und Briefpapier:** Firmendaten, Bankverbindung, Gerichtsstand, Logo für Verträge.
-3. **Leistungen & Preise:** eigene Leistungen, Menükomponenten (Gang, Kost), Kosten und unverbindliche
-   Preisempfehlungen einstellen.
-4. **Beratungsregeln:** eigene Regeln für das Kundengespräch (Hinweis, Pflicht, Sperre).
+3. **Artikel & Preise:** Bereich antippen, Artikel antippen oder „＋ Neuer Artikel" – Bezeichnung, Preis,
+   Mehrwertsteuer, Einheit; bei Speisen Gang und Kostform.
+4. **Einstellungen > Beratungsregeln:** eigene Regeln für das Kundengespräch (Hinweis, Pflicht, Sperre).
 5. **Unternehmensrichtlinien / Kalkulation / Räume:** Beispielwerte durch eigene ersetzen (u. a. Stornostaffeln,
    Kinderregel, No-Show-Ersparnisquote, Mindest-Deckungsbeitrag).
-6. **Klauselbibliothek und Rechtsdatenbank:** anwaltlich prüfen lassen.
+6. **Einstellungen > Klauselbibliothek und Rechtsdatenbank:** anwaltlich prüfen lassen.
 7. **E-Mail:** Versandweg `OUTLOOK` (klassisches Outlook) oder `SMTP` (Server, Port, Benutzer; Passwort über
    „SMTP-Passwort").
 

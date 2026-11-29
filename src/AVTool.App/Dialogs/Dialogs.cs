@@ -28,6 +28,7 @@ public class DialogBase : Window
         var main = Application.Current.MainWindow;
         if (main != null && main.IsVisible && main != this) { Owner = main; WindowStartupLocation = WindowStartupLocation.CenterOwner; }
         else WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Ui.TouchTuning(this);
         SourceInitialized += (_, _) => RoundCorners();
         var card = new Border { Background = Ui.Brush("Surface"), BorderBrush = Ui.Brush("LineStrong"), BorderThickness = new Thickness(1), Padding = new Thickness(28, 24, 28, 24) };
         var t = Ui.Text(titel, "H1");

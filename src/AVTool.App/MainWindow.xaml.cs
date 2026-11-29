@@ -13,15 +13,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Ui.TouchTuning(this);
         LogoImg.Source = Ui.Logo();
         BtnNeu.Click += (_, _) => Ui.Guard(Neu);
         BtnExit.Click += (_, _) => Close();
         AddNav("dashboard", "Übersicht", ShowDashboard);
         AddNav("vorgaenge", "Vorgänge", () => Show(new VorgaengePage(this)));
-        AddNav("katalog", "Leistungen & Preise", () => Show(new TablePage("tblKatalog", "Leistungen und Preise", "KATALOG_PFLEGEN")));
-        AddNav("regeln", "Beratungsregeln", () => Show(new TablePage("tblRegeln", "Beratungsregeln", "RICHTLINIEN")));
-        AddNav("klauseln", "Klauselbibliothek", () => Show(new TablePage("tblKlauseln", "Klauselbibliothek", "KLAUSELN_PFLEGEN")));
-        AddNav("recht", "Rechtsdatenbank", () => Show(new TablePage("tblRecht", "Rechtsdatenbank", "RECHT_PFLEGEN")));
+        AddNav("katalog", "Artikel & Preise", () => Show(new ArtikelPage()));
         AddNav("einstellungen", "Einstellungen", () => Show(new SettingsPage(this)));
         ShowDashboard();
     }

@@ -38,7 +38,6 @@ public class ChoiceGroup : WrapPanel
 /// Im Kundenmodus sind Kalkulation, Margen, Risikobewertungen und Richtlinien ausgeblendet.</summary>
 public class VorgangPage : UserControl
 {
-    private static readonly string[] Zeiten = Enumerable.Range(12, 48).Select(i => $"{i / 2 % 24:00}:{(i % 2 == 0 ? "00" : "30")}").ToArray();
     private static readonly (string, string)[] OrtText = { ("GESCHAEFTSRAUM", "In den Geschäftsräumen"), ("AUSSERHALB", "Außerhalb (z. B. beim Kunden)"), ("FERNABSATZ", "Fernabsatz (Telefon/E-Mail)") };
     private static readonly string[] Gaenge = { "Vorspeise", "Zwischengang", "Hauptgang", "Dessert", "Buffetbaustein", "Kindergericht" };
 
@@ -52,7 +51,8 @@ public class VorgangPage : UserControl
     private readonly Button _btnKmode;
     private readonly ContentControl _host = new() { Focusable = false };
     private readonly List<RadioButton> _tabs = new();
-    private readonly FrameworkElement[] _pages = new FrameworkElement[6];
+    private readonly FrameworkElement?[] _pages = new FrameworkElement?[6];
+    private bool _building;
     private int _tab = -1;
     private bool _loading;
 
@@ -75,30 +75,39 @@ public class VorgangPage : UserControl
         DockPanel.SetDock(head, Dock.Top);
         root.Children.Add(head);
         // Reiter
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(24, 14, 24, 10) };
-        var titel = new[] { "1  Absprache", "2  Leistungen & Menü", "3  Kalkulation", "4  Vertrag", "5  Vorgangsakte", "6  Abschluss" };
+        // Vier Hauptschritte links; Kalkulation und Akte (nur intern) dezent rechts
+        var bar = new DockPanel { Margin = new Thickness(24, 14, 24, 10), LastChildFill = false };
+        var titel = new[] { "1  Absprache", "2  Leistungen", "Kalkulation", "3  Vertrag", "Akte", "4  Unterschrift" };
         for (var i = 0; i < 6; i++)
         {
             var idx = i;
             var rb = new RadioButton { Content = titel[i], Style = Ui.Style("Pill"), GroupName = "vtabs" + vid };
             rb.Click += (_, _) => Ui.Guard(() => ShowTab(idx));
             _tabs.Add(rb);
-            bar.Children.Add(rb);
         }
+        foreach (var i in new[] { 4, 2 }) { _tabs[i].FontSize = 14; _tabs[i].Opacity = 0.85; DockPanel.SetDock(_tabs[i], Dock.Right); bar.Children.Add(_tabs[i]); }
+        foreach (var i in new[] { 0, 1, 3, 5 }) bar.Children.Add(_tabs[i]);
         DockPanel.SetDock(bar, Dock.Top);
         root.Children.Add(bar);
         _host.Margin = new Thickness(24, 0, 24, 18);
         root.Children.Add(_host);
         Content = root;
         Background = Ui.Brush("Canvas");
-        _pages[0] = BuildAbsprache();
-        _pages[1] = BuildLeistungen();
-        _pages[2] = BuildKalkulation();
-        _pages[3] = BuildVertrag();
-        _pages[4] = BuildAkte();
-        _pages[5] = BuildAbschluss();
-        ApplyMode();
+        Ensure(0);
         ShowTab(0);
+    }
+
+    /// <summary>Baut einen Reiter erst auf, wenn er gebraucht wird (schnelleres Oeffnen des Vorgangs).</summary>
+    private void Ensure(int i)
+    {
+        if (_pages[i] != null || _building) return;
+        _building = true;
+        try
+        {
+            _pages[i] = i switch { 0 => BuildAbsprache(), 1 => BuildLeistungen(), 2 => BuildKalkulation(), 3 => BuildVertrag(), 4 => BuildAkte(), _ => BuildAbschluss() };
+        }
+        finally { _building = false; }
+        ApplyMode();
     }
 
     // ================================================================ Allgemein
@@ -146,6 +155,7 @@ public class VorgangPage : UserControl
             catch { _tabs[0].IsChecked = true; throw; }
         }
         if ((idx is 2 or 4) && !Security.Can("INTERN_SEHEN")) idx = 1;
+        Ensure(idx);
         _tab = idx;
         _tabs[idx].IsChecked = true;
         _host.Content = _pages[idx];
@@ -192,7 +202,7 @@ public class VorgangPage : UserControl
     }
 
     private static TextBox Area() => new() { Style = Ui.Style("Area") };
-    private ComboBox Zeit() => Ui.Combo(new[] { "" }.Concat(Zeiten), true);
+    private static TimeField Zeit() => new();
     private Stepper Num(int step = 1, int max = 100000)
     {
         var s = new Stepper { Step = step, Max = max };
@@ -241,14 +251,18 @@ public class VorgangPage : UserControl
         F(p, "Straße, Hausnr.", "v", "RechnungStrasse", new TextBox(), 300);
         F(p, "PLZ", "v", "RechnungPLZ", new TextBox(), 110);
         F(p, "Ort", "v", "RechnungOrt", new TextBox(), 220);
-        s1.Children.Add(Section("Abweichende Rechnungsanschrift", "Nur ausfüllen, wenn die Rechnung an eine andere Anschrift geht.", p));
+        _rechSec = Section("Abweichende Rechnungsanschrift", "Nur ausfüllen, wenn die Rechnung an eine andere Anschrift geht.", p);
+        _rechBtn = Ui.Btn("＋  Abweichende Rechnungsanschrift angeben", () => { _rechSec.Visibility = Visibility.Visible; _rechBtn!.Visibility = Visibility.Collapsed; }, "BtnGhost");
+        _rechBtn.HorizontalAlignment = HorizontalAlignment.Left;
+        s1.Children.Add(_rechBtn);
+        s1.Children.Add(_rechSec);
 
         // ---- Schritt 2: Veranstaltung
         var s2 = new StackPanel();
         p = new WrapPanel();
         var art = (ComboBox)((StackPanel)F(p, "Veranstaltungsart", "v", "Veranstaltungsart", Ui.Combo(arten), 300)).Children[1];
         art.SelectionChanged += (_, _) => { if (!_loading) Ui.Guard(ApplyMaske); };
-        F(p, "Datum", "v", "Datum", new DatePicker { FirstDayOfWeek = DayOfWeek.Monday }, 200);
+        F(p, "Datum", "v", "Datum", new DateField(), 200);
         F(p, "Beginn", "v", "Beginn", Zeit(), 130);
         F(p, "Ende", "v", "Ende", Zeit(), 130);
         F(p, "Raum / Bereich", "v", "RaumID", Ui.Combo(new[] { "" }.Concat(raeume)), 260);
@@ -279,7 +293,7 @@ public class VorgangPage : UserControl
         s3.Children.Add(Section("Kostformen, Allergien, Kinder", "Angaben erscheinen im Vertrag und lösen passende Regeln aus.", p));
         var sf = Reg("v", "Serviceform", new ChoiceGroup(("Menü", "Menü"), ("Buffet", "Buffet"), ("À-la-carte", "À la carte"), ("Tagung", "Tagungsverpflegung"), ("Ohne", "Ohne Verpflegung")));
         sf.Changed += () => { if (!_loading) Ui.Guard(RefreshRegelnLive); };
-        s3.Children.Add(Section("Menü oder Buffet?", "Die Speisen selbst wählen Sie im Reiter »Leistungen & Menü«.", sf));
+        s3.Children.Add(Section("Menü oder Buffet?", "Die Speisen selbst wählen Sie im Schritt »2 Leistungen«.", sf));
         p = new WrapPanel();
         F(p, "Hotelzimmer werden benötigt", "v", "HotelBenoetigt", new CheckBox(), 320);
         F(p, "Anzahl Zimmer", "v", "HotelZimmer", Num(), 200);
@@ -298,11 +312,11 @@ public class VorgangPage : UserControl
         p = new WrapPanel();
         F(p, "Zahlungsziel (Tage)", "v", "ZahlungszielTage", Num(1, 365), 220);
         F(p, "Anzahlung (%)", "v", "AnzahlungProzent", Num(5, 100), 220);
-        F(p, "Anzahlung fällig am", "v", "AnzahlungFaellig", new DatePicker { FirstDayOfWeek = DayOfWeek.Monday }, 200);
-        F(p, "Angebot gültig bis", "v", "AngebotGueltigBis", new DatePicker { FirstDayOfWeek = DayOfWeek.Monday }, 200);
+        F(p, "Anzahlung fällig am", "v", "AnzahlungFaellig", new DateField(), 200);
+        F(p, "Angebot gültig bis", "v", "AngebotGueltigBis", new DateField(), 200);
         F(p, "Ort des Vertragsschlusses", "v", "Abschlussort", Ui.Combo(OrtText.Select(o => o.Item2)), 320);
         F(p, "Rabatt (%) – intern", "v", "RabattProzent", Num(1, 100), 220, "", true);
-        F(p, "Budget des Auftraggebers – intern", "v", "Budget", new TextBox(), 260, "", true);
+        F(p, "Budget des Auftraggebers – intern", "v", "Budget", new NumField { Titel = "Budget in Euro", Einheit = "€" }, 260, "", true);
         s4.Children.Add(Section("Konditionen", null, p));
 
         _stepPages.AddRange(new FrameworkElement[] { Ui.Scroll(s1), Ui.Scroll(s2), Ui.Scroll(s3), Ui.Scroll(s4) });
@@ -336,6 +350,8 @@ public class VorgangPage : UserControl
         return g;
     }
 
+    private Border _rechSec = new();
+    private Button? _rechBtn;
     private int _step;
     public void ShowStep(int i)
     {
@@ -360,17 +376,22 @@ public class VorgangPage : UserControl
                 case ChoiceGroup cg: cg.Value = feld == "Typ" ? Util.Nz(s, "B2C") : s; break;
                 case CheckBox cb: cb.IsChecked = r.N(feld) == 1; break;
                 case Stepper st: st.Value = r.I(feld); break;
-                case DatePicker dp: dp.SelectedDate = r.D(feld); break;
+                case DateField df: df.Value = r.D(feld); break;
+                case TimeField tf: tf.Value = s; break;
+                case NumField nf: nf.Value = r.N(feld); break;
                 case ComboBox c when feld == "RaumID":
                     var raum = r.I(feld) > 0 ? Db.Get("tblRaeume", r.I(feld)) : null;
                     Ui.SetCombo(c, raum?.S("Name") ?? ""); break;
                 case ComboBox c when feld == "Abschlussort":
                     Ui.SetCombo(c, OrtText.FirstOrDefault(o => o.Item1 == Util.Nz(s, "GESCHAEFTSRAUM")).Item2 ?? OrtText[0].Item2); break;
                 case ComboBox c: Ui.SetCombo(c, s); break;
-                case TextBox tb: tb.Text = feld == "Budget" ? (r.N(feld) > 0 ? Util.FmtNum(r.N(feld), 2) : "") : s.Replace("\n", "\r\n"); break;
+                case TextBox tb: tb.Text = s.Replace("\n", "\r\n"); break;
             }
         }
         _loading = false;
+        var rech = (v.S("RechnungName") + v.S("RechnungStrasse") + v.S("RechnungOrt")).Length > 0;
+        _rechSec.Visibility = rech ? Visibility.Visible : Visibility.Collapsed;
+        if (_rechBtn != null) _rechBtn.Visibility = rech ? Visibility.Collapsed : Visibility.Visible;
         ApplyMaske();
         _loading = true;
         ShowStep(_step);
@@ -402,13 +423,15 @@ public class VorgangPage : UserControl
                 case ChoiceGroup cg: r[feld] = cg.Value; break;
                 case CheckBox cb: r[feld] = cb.IsChecked == true ? 1 : 0; break;
                 case Stepper st: r[feld] = st.Value; break;
-                case DatePicker dp: r[feld] = dp.SelectedDate; break;
+                case DateField df: r[feld] = df.Value; break;
+                case TimeField tf: r[feld] = tf.Value; break;
+                case NumField nf: r[feld] = nf.Value; break;
                 case ComboBox c when feld == "RaumID":
                     r[feld] = Db.AllRows("tblRaeume").FirstOrDefault(x => x.S("Name") == Ui.ComboText(c))?.I("ID") ?? 0; break;
                 case ComboBox c when feld == "Abschlussort":
                     r[feld] = OrtText.FirstOrDefault(o => o.Item2 == Ui.ComboText(c)).Item1 ?? "GESCHAEFTSRAUM"; break;
                 case ComboBox c: r[feld] = Ui.ComboText(c); break;
-                case TextBox tb: r[feld] = feld == "Budget" ? Util.ToNum(tb.Text) : tb.Text.Replace("\r\n", "\n").Trim(); break;
+                case TextBox tb: r[feld] = tb.Text.Replace("\r\n", "\n").Trim(); break;
             }
         }
         if (k.S("Typ") == "OEFF") k["Kaufmann"] = 1;
@@ -551,6 +574,7 @@ public class VorgangPage : UserControl
 
     private void RefreshTiles()
     {
+        Ensure(1);
         var tag = (_kat.SelectedItem as ListBoxItem)?.Tag as string ?? "S:";
         var such = _ksuche.Text.Trim();
         List<Row> rows;
@@ -561,11 +585,24 @@ public class VorgangPage : UserControl
         else rows = Catalog.CatalogRows(tag[2..]);
         var b2c = B2C;
         _tiles.Children.Clear();
-        foreach (var r in rows) _tiles.Children.Add(Tile(r, b2c));
-        if (rows.Count == 0) _tiles.Children.Add(Ui.Text("Keine Leistungen in dieser Auswahl. Leistungen pflegen Sie unter »Leistungen & Preise«.", "Hint"));
+        var pflegen = Security.Can("INTERN_SEHEN") && Security.Can("KATALOG_PFLEGEN");
+        foreach (var r in rows) _tiles.Children.Add(Tile(r, b2c, pflegen));
+        if (pflegen)
+        {
+            var kat = tag.StartsWith("K:") ? tag[2..] : tag.StartsWith("G:") ? "Speisen" : "";
+            var gang = tag.StartsWith("G:") ? tag[2..] : "";
+            var plus = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            plus.Children.Add(new TextBlock { Text = "＋", FontSize = 44, Foreground = Ui.Brush("Primary"), HorizontalAlignment = HorizontalAlignment.Center });
+            plus.Children.Add(new TextBlock { Text = "Neuer Artikel", FontSize = 17, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center });
+            plus.Children.Add(new TextBlock { Text = gang.Length > 0 ? gang : kat.Length > 0 ? kat : "in den Katalog aufnehmen", FontSize = 13, Foreground = Ui.Brush("InkSoft"), HorizontalAlignment = HorizontalAlignment.Center, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center });
+            var neu = new Button { Content = plus, Style = Ui.Style("BtnGhost"), Width = 262, Height = 232, Margin = new Thickness(6, 4, 8, 12) };
+            neu.Click += (_, _) => Ui.Guard(() => { if (new ArtikelDialog(0, kat, gang).ShowDialog() == true) RefreshTiles(); });
+            _tiles.Children.Add(neu);
+        }
+        else if (rows.Count == 0) _tiles.Children.Add(Ui.Text("Keine Leistungen in dieser Auswahl.", "Hint"));
     }
 
-    private FrameworkElement Tile(Row r, bool b2c)
+    private FrameworkElement Tile(Row r, bool b2c, bool pflegen)
     {
         var id = r.I("ID");
         var uvp = r.N("UVP") > 0 ? r.N("UVP") : r.N("NettoVK");
@@ -579,7 +616,17 @@ public class VorgangPage : UserControl
         var chips = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 6) };
         chips.Children.Add(Ui.Chip(r.S("Gang").Length > 0 ? r.S("Gang") : r.S("Kategorie"), Ui.Brush("SurfaceAlt"), Ui.Brush("InkSoft")));
         if (r.S("Kost").Length > 0) { var c = Ui.Chip(r.S("Kost"), Ui.Brush("PrimarySoft"), Ui.Brush("PrimaryHover")); c.Margin = new Thickness(6, 0, 0, 0); chips.Children.Add(c); }
-        top.Children.Add(chips);
+        if (pflegen)
+        {
+            var kopf = new DockPanel();
+            var edit = new Button { Content = "Ändern", Style = Ui.Style("BtnGhost"), MinHeight = 30, MinWidth = 0, FontSize = 12.5, Padding = new Thickness(10, 2, 10, 2), Margin = new Thickness(0, -4, -6, 4) };
+            edit.Click += (_, _) => Ui.Guard(() => { if (new ArtikelDialog(id).ShowDialog() == true) RefreshTiles(); });
+            DockPanel.SetDock(edit, Dock.Right);
+            kopf.Children.Add(edit);
+            kopf.Children.Add(chips);
+            top.Children.Add(kopf);
+        }
+        else top.Children.Add(chips);
         var name = Ui.Text(r.S("Bezeichnung"));
         name.FontSize = 16.5; name.FontWeight = FontWeights.SemiBold; name.MaxHeight = 46;
         top.Children.Add(name);
@@ -609,6 +656,7 @@ public class VorgangPage : UserControl
 
     private void RefreshAuswahl()
     {
+        Ensure(1);
         var v = Agreement.GetVorgang(Vid);
         var b2c = B2C;
         var sel = _pos.SelectedIndex;
@@ -730,6 +778,7 @@ public class VorgangPage : UserControl
 
     private void RefreshKalkulation()
     {
+        Ensure(2);
         _kreport.Text = Pricing.Report(Vid);
         _kpolicy.Text = Policy.AsText(Vid) + "\n" + Rules.AsText(Vid);
         _sug = Pricing.Suggestions(Vid);
@@ -776,8 +825,8 @@ public class VorgangPage : UserControl
         _vver.Margin = new Thickness(0, 0, 10, 0);
         _vver.SelectionChanged += (_, _) => { if (!_loading && _vver.SelectedIndex >= 0) Ui.Guard(() => { Cid = _vids[_vver.SelectedIndex]; RefreshVertrag(false); }); };
         bar.Children.Add(_vver);
-        bar.Children.Add(Ui.Btn("Version speichern", SaveVersion, "BtnPrimary"));
-        foreach (var (t, a) in new (string, Action)[] { ("Prüfen", RunCheck), ("Gegenprüfung", RunAdversarial), ("Freigeben", Approve) })
+        bar.Children.Add(Ui.Btn("Speichern und prüfen", () => { SaveVersion(); if (Security.Can("INTERN_SEHEN")) RunCheck(); }, "BtnPrimary"));
+        foreach (var (t, a) in new (string, Action)[] { ("Freigeben", Approve), ("Gegenprüfung", RunAdversarial) })
         {
             var b = Ui.Btn(t, a);
             _intern.Add(b);
@@ -820,6 +869,7 @@ public class VorgangPage : UserControl
 
     private void RefreshVertrag(bool neuLaden)
     {
+        Ensure(3);
         if (neuLaden)
         {
             _loading = true;
@@ -1010,6 +1060,7 @@ public class VorgangPage : UserControl
 
     private void RefreshAkte()
     {
+        Ensure(4);
         _jlist.Items.Clear();
         foreach (var x in Enumerable.Reverse(Db.Find("tblJournal", new Row { ["VorgangID"] = Vid })))
             _jlist.Items.Add(Ui.RowItem(x.I("ID"), (x.S("Zeit"), 160, false), (x.S("Typ"), 130, true), ((x.N("Vertragsrelevant") == 1 ? "● " : "") + x.S("Betreff"), -1, false)));
@@ -1093,6 +1144,7 @@ public class VorgangPage : UserControl
 
     private void RefreshAbschluss()
     {
+        Ensure(5);
         var cid = Contract.LatestContractId(Vid);
         if (cid == 0)
         {

@@ -42,6 +42,7 @@ public static class Ui
     /// <summary>Fuehrt eine Bedienaktion aus; fachliche Fehler erscheinen als Hinweis, unerwartete werden protokolliert.</summary>
     public static void Guard(Action a)
     {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         try { a(); }
         catch (AppError e) { Warn(e.Message); }
         catch (Exception e)
@@ -50,6 +51,27 @@ public static class Ui
             if (TestMode) throw;
             Warn("Unerwarteter Fehler: " + e.Message);
         }
+        if (sw.ElapsedMilliseconds >= 120) Langsam(a.Method.Name, sw.ElapsedMilliseconds);
+    }
+
+    public static readonly List<string> LangsameAktionen = new();
+    /// <summary>Protokolliert auffaellig langsame Bedienaktionen (Diagnose unter Einstellungen).</summary>
+    public static void Langsam(string name, long ms)
+    {
+        var z = $"{DateTime.Now:HH:mm:ss}  {ms,5} ms  {name}";
+        LangsameAktionen.Add(z);
+        if (LangsameAktionen.Count > 200) LangsameAktionen.RemoveAt(0);
+        try { System.IO.File.AppendAllText(System.IO.Path.Combine(App.DataDir(), "leistung.log"), z + Environment.NewLine); } catch { /* Diagnose ist optional */ }
+    }
+
+    /// <summary>Touch: keine Wartezeit fuer »Gedrueckthalten = Rechtsklick«, keine Wischgesten, keine Windows-Tipp-Animation -
+    /// Schaltflaechen reagieren dadurch sofort beim Antippen.</summary>
+    public static void TouchTuning(Window w)
+    {
+        System.Windows.Input.Stylus.SetIsPressAndHoldEnabled(w, false);
+        System.Windows.Input.Stylus.SetIsFlicksEnabled(w, false);
+        System.Windows.Input.Stylus.SetIsTapFeedbackEnabled(w, false);
+        System.Windows.Input.Stylus.SetIsTouchFeedbackEnabled(w, false);
     }
 
     // ---------------------------------------------------------------- Bausteine
@@ -159,36 +181,5 @@ public static class Ui
         enc.Frames.Add(BitmapFrame.Create(rtb));
         using var fs = System.IO.File.Create(path);
         enc.Save(fs);
-    }
-}
-
-/// <summary>Zahlenfeld mit grossen Minus-/Plus-Schaltflaechen (Touch).</summary>
-public class Stepper : Grid
-{
-    private readonly TextBox _box = new() { TextAlignment = TextAlignment.Center, MinWidth = 70 };
-    public int Step { get; set; } = 1;
-    public int Max { get; set; } = 100000;
-    public event Action? Changed;
-
-    public Stepper()
-    {
-        ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var minus = new Button { Content = "–", MinWidth = 52, Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(0), FontSize = 22 };
-        var plus = new Button { Content = "+", MinWidth = 52, Margin = new Thickness(6, 0, 0, 0), Padding = new Thickness(0), FontSize = 22 };
-        minus.Click += (_, _) => { Value = Math.Max(0, Value - Step); Changed?.Invoke(); };
-        plus.Click += (_, _) => { Value = Math.Min(Max, Value + Step); Changed?.Invoke(); };
-        _box.LostFocus += (_, _) => { Value = Value; Changed?.Invoke(); };
-        _box.InputScope = new System.Windows.Input.InputScope { Names = { new System.Windows.Input.InputScopeName(System.Windows.Input.InputScopeNameValue.Number) } };
-        SetColumn(minus, 0); SetColumn(_box, 1); SetColumn(plus, 2);
-        Children.Add(minus); Children.Add(_box); Children.Add(plus);
-        Value = 0;
-    }
-
-    public int Value
-    {
-        get => (int)Math.Round(Util.ToNum(_box.Text));
-        set => _box.Text = value == 0 ? "0" : value.ToString();
     }
 }

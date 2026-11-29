@@ -1,3 +1,4 @@
+using AVTool.App.Dialogs;
 using System.Windows;
 using System.Windows.Controls;
 using AVTool.Core;
@@ -223,7 +224,19 @@ public class SettingsPage : UserControl
         h.Margin = new Thickness(0, 0, 0, 16);
         DockPanel.SetDock(h, Dock.Top);
         root.Children.Add(h);
+        var all = new StackPanel();
         var wp = new WrapPanel();
+        void Gruppe(string titel, string hinweis)
+        {
+            var t = Ui.Text(titel, "H2");
+            t.Margin = new Thickness(0, all.Children.Count > 0 ? 10 : 0, 0, 2);
+            all.Children.Add(t);
+            var hi = Ui.Text(hinweis, "Hint");
+            hi.Margin = new Thickness(0, 0, 0, 12);
+            all.Children.Add(hi);
+            wp = new WrapPanel();
+            all.Children.Add(wp);
+        }
         void Tile(string titel, string text, Action a)
         {
             var sp = new StackPanel();
@@ -234,11 +247,9 @@ public class SettingsPage : UserControl
             c.MouseLeftButtonUp += (_, _) => Ui.Guard(a);
             wp.Children.Add(c);
         }
+        Gruppe("Das Wichtigste", "Diese Angaben richten Sie einmal ein.");
         Tile("Firma und Briefpapier", "Name, Anschrift, Vertreter, Register, Bank, Logo für Verträge", () => main.ShowTable("tblConfig", "Firmenstammdaten", "RICHTLINIEN", "Gruppe", "Firma"));
-        Tile("Unternehmensrichtlinien", "Mindest-Deckungsbeitrag, Anzahlung, Stornostaffeln, Kinderregel, No-Show", () => main.ShowTable("tblConfig", "Unternehmensrichtlinien", "RICHTLINIEN", "Gruppe", "Richtlinie"));
-        Tile("Kalkulation", "Löhne, Öffnungszeiten, Saisonfaktoren, Steuersätze", () => main.ShowTable("tblConfig", "Kalkulationsparameter", "RICHTLINIEN", "Gruppe", "Kalkulation"));
         Tile("Räume", "Kapazitäten und Alternativumsätze", () => main.ShowTable("tblRaeume", "Räume", "RICHTLINIEN"));
-        Tile("Veranstaltungsarten", "Vertragstyp und Feldgruppen der Maske", () => main.ShowTable("tblEventTypen", "Veranstaltungsarten", "RICHTLINIEN"));
         Tile("E-Mail", "Versandweg, Absender, Kopie-Adresse, SMTP-Server", () => main.ShowTable("tblConfig", "E-Mail-Einstellungen", "RICHTLINIEN", "Gruppe", "EMail"));
         Tile("SMTP-Passwort", "Sicher in der Windows-Anmeldeinformationsverwaltung speichern", () =>
         {
@@ -246,16 +257,23 @@ public class SettingsPage : UserControl
             var s = Ui.Input("SMTP-Passwort", $"Das Passwort wird ausschließlich in der Windows-Anmeldeinformationsverwaltung gespeichert – nicht in der Datenbank. Passwort für »{Db.Cfg("SMTP_BENUTZER")}«:", true, true);
             if (s.Length > 0) { Mail.SetSmtpPassword(s); Audit.LogEvent("SMTP_PASSWORT_GESETZT", "System", Db.Cfg("SMTP_BENUTZER")); Ui.Info("Passwort sicher gespeichert."); }
         });
-        Tile("E-Mail-Vorlagen", "Texte für Vertrag, Erinnerung, Anzahlung", () => main.ShowTable("tblVorlagen", "E-Mail-Vorlagen", "RICHTLINIEN"));
         Tile("Benutzer und PIN", "Rollen und Zugangs-PIN", () => main.ShowTable("tblBenutzer", "Benutzer und PIN", "BENUTZER"));
-        Tile("Pfade und Signatur", "Ablageordner, externer Sicherungsordner", () => main.ShowTable("tblConfig", "Pfade und Signatur", "RICHTLINIEN", "Gruppe", "Pfade|Signatur"));
-        Tile("Rechtsprechung", "Entscheidungen mit Fundstelle erfassen", () => main.ShowTable("tblRechtsprechung", "Rechtsprechung", "RECHT_PFLEGEN"));
-        Tile("Audit-Protokoll", "Lückenloses Änderungsprotokoll", () => { Security.Require("RICHTLINIEN"); main.ShowTable("tblAudit", "Audit-Protokoll", "NIE"); });
         Tile("Externe Sicherung", "Datenbank auf einen externen Datenträger sichern", () =>
         {
             var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "Zielordner auf dem externen Datenträger" };
             if (dlg.ShowDialog() == true) Ui.Info("Sicherung erstellt:\n" + Backup.BackupTo(dlg.FolderName));
         });
+        Gruppe("Für Fortgeschrittene", "Regeln, Vertragstexte und Kalkulation – nur ändern, wenn nötig.");
+        Tile("Beratungsregeln", "Eigene Regeln und Hinweise für Menü, Buffet und Gästezahlen", () => main.ShowTable("tblRegeln", "Beratungsregeln", "RICHTLINIEN"));
+        Tile("Klauselbibliothek", "Vertragsbausteine (versioniert)", () => main.ShowTable("tblKlauseln", "Klauselbibliothek", "KLAUSELN_PFLEGEN"));
+        Tile("Rechtsdatenbank", "Rechtsgrundlagen und ihr Prüfstatus", () => main.ShowTable("tblRecht", "Rechtsdatenbank", "RECHT_PFLEGEN"));
+        Tile("Unternehmensrichtlinien", "Mindest-Deckungsbeitrag, Anzahlung, Stornostaffeln, Kinderregel, No-Show", () => main.ShowTable("tblConfig", "Unternehmensrichtlinien", "RICHTLINIEN", "Gruppe", "Richtlinie"));
+        Tile("Kalkulation", "Löhne, Öffnungszeiten, Saisonfaktoren, Steuersätze", () => main.ShowTable("tblConfig", "Kalkulationsparameter", "RICHTLINIEN", "Gruppe", "Kalkulation"));
+        Tile("Veranstaltungsarten", "Vertragstyp und Feldgruppen der Maske", () => main.ShowTable("tblEventTypen", "Veranstaltungsarten", "RICHTLINIEN"));
+        Tile("E-Mail-Vorlagen", "Texte für Vertrag, Erinnerung, Anzahlung", () => main.ShowTable("tblVorlagen", "E-Mail-Vorlagen", "RICHTLINIEN"));
+        Tile("Pfade und Signatur", "Ablageordner, externer Sicherungsordner", () => main.ShowTable("tblConfig", "Pfade und Signatur", "RICHTLINIEN", "Gruppe", "Pfade|Signatur"));
+        Tile("Rechtsprechung", "Entscheidungen mit Fundstelle erfassen", () => main.ShowTable("tblRechtsprechung", "Rechtsprechung", "RECHT_PFLEGEN"));
+        Tile("Audit-Protokoll", "Lückenloses Änderungsprotokoll", () => { Security.Require("RICHTLINIEN"); main.ShowTable("tblAudit", "Audit-Protokoll", "NIE"); });
         Tile("Löschkonzept", "Kundendaten nach Ablauf der Aufbewahrungsfrist anonymisieren", () =>
         {
             var n = Agreement.AnonymisiereAbgelaufene(false);
@@ -263,10 +281,11 @@ public class SettingsPage : UserControl
             else if (Ui.Ask($"{n} Kundendatensatz/-sätze mit abgelaufener Aufbewahrungsfrist gefunden. Personenbezogene Daten jetzt unwiderruflich anonymisieren?"))
                 Ui.Info($"{Agreement.AnonymisiereAbgelaufene(true)} Datensätze anonymisiert. Zugehörige Dokumente bitte gesondert löschen.");
         });
+        Tile("Systemdiagnose", "Wenn das Programm träge wirkt: Grafik, Touch-Eingabe und langsame Aktionen prüfen", () => new DiagnoseDialog().ShowDialog());
         var foot = Ui.Text("Datenbank: " + Db.Path, "Hint");
         DockPanel.SetDock(foot, Dock.Bottom);
         root.Children.Add(foot);
-        root.Children.Add(Ui.Scroll(wp));
+        root.Children.Add(Ui.Scroll(all));
         Content = root;
     }
 }

@@ -21,8 +21,13 @@ Veranstaltungen, offene Anzahlungen, auslaufende Angebotsfristen, rechtliche War
 Veranstaltungen, erwarteter Veranstaltungsumsatz, Vertrags- und Stornorisiken. Kennzahl antippen → zugehörige
 Vorgänge erscheinen in der Liste → „Vorgang öffnen".
 
-Linke Leiste: Neue Absprache, Dashboard, Vorgänge (Suche), Leistungskatalog, Klauselbibliothek, Rechtsdatenbank,
-Einstellungen, Versandwarteschlange, Datensicherung, Beenden. Jede Eingabe wird sofort in der Datenbank gespeichert.
+Linke Leiste: **Neue Absprache**, Übersicht, Vorgänge, **Artikel & Preise**, Einstellungen. Selten Gebrauchtes
+(Beratungsregeln, Klauselbibliothek, Rechtsdatenbank, Richtlinien, Systemdiagnose) liegt unter
+„Einstellungen > Für Fortgeschrittene". Jede Eingabe wird sofort in der Datenbank gespeichert.
+
+**Eingabe ohne Tastatur:** Uhrzeiten, Datumsangaben, Preise und Mengen werden angetippt – es öffnet sich eine
+Auswahl (Stunde/Minuten, Kalender bzw. Ziffernblock). Die Bildschirmtastatur erscheint nur noch bei Textfeldern
+wie Name oder Anschrift.
 
 ## 3. Neue Absprache
 
@@ -32,7 +37,8 @@ Einstellungen, Versandwarteschlange, Datensicherung, Beenden. Jede Eingabe wird 
 ## 4. Vorgang
 
 Kopfzeile: Vorgangsnummer, Art, Datum, Kunde, Status, Gesamtpreis; rechts **Kundenmodus** und
-„Speichern und schließen". Darunter sechs Reiter.
+„Speichern und schließen". Darunter die vier Schritte **1 Absprache, 2 Leistungen, 3 Vertrag, 4 Unterschrift**;
+rechts – nur intern sichtbar – „Kalkulation" und „Akte".
 
 ### Kundenmodus
 
@@ -86,7 +92,7 @@ Darunter Empfehlungen zu Anzahlung, Verlängerungsgebühr, Personalpauschale und
 ### Reiter „Vertrag"
 
 - Auswahlliste: **Live-Vorschau** (aktueller Stand der Absprache, im Layout des späteren PDF) oder eine gespeicherte Version.
-- **Version speichern**: erzeugt eine neue Vertragsversion mit Prüfwert. Nach Unterzeichnung entsteht
+- **Speichern und prüfen**: erzeugt eine neue Vertragsversion mit Prüfwert und startet sofort die Regelprüfung. Nach Unterzeichnung entsteht
   stattdessen automatisch ein **Nachtrag**, der nur die Änderungen enthält.
 - **Prüfen**: Regelprüfung; rechts erscheint je Klausel die Ampel. Antippen zeigt Begründung, Rechtsgrundlage,
   Angriffspunkte, Verbesserungsvorschlag, alternative Formulierung, Prüfdatum, Verifizierungsstatus und die
@@ -138,10 +144,13 @@ unterzeichnen wie beim Hauptvertrag. Ohne inhaltliche Änderung wird kein Nachtr
 
 ## 6. Stammdaten
 
-- **Leistungskatalog**: Kategorie, Bezeichnung, Beschreibung, Einkaufs- und Selbstkosten, Nettopreis
-  (Brutto wird berechnet), Steuersatz, Einheit, Mindestmenge, Zeitabhängigkeit, Mindestmarge, Klauselthemen,
-  Stornobedingungen, Kombinations- und Ausschlussregeln, Bild, Schnellwahl, Aktiv. Unterschreitet der Preis die
-  Mindestmarge, erscheint ein Hinweis.
+- **Artikel & Preise** (linke Leiste): links den Bereich antippen (z. B. Speisen, Getränkepauschalen, Technik),
+  rechts einen Artikel antippen, um ihn zu ändern, oder **＋ Neuer Artikel**. Im Fenster genügen Bezeichnung,
+  Bereich, Preis (Ziffernblock; wahlweise inkl. MwSt. oder netto), Mehrwertsteuer und „Abrechnung je"
+  (Person, Stück, Stunde, Pauschal). Bei Speisen zusätzlich Gang und Kostform. „Weitere Angaben" zeigt eigene
+  Kosten und Mindestmenge. Nicht mehr angebotene Artikel werden über den Schalter „Aktiv" abgeschaltet.
+  Dasselbe geht direkt im Vorgang: Schritt „2 Leistungen" zeigt (außerhalb des Kundenmodus) an jeder Kachel
+  „Ändern" und am Ende die Kachel „＋ Neuer Artikel".
 - **Klauselbibliothek**: Speichern erzeugt eine neue Version; alte Versionen bleiben erhalten. Felder
   *Bedingung* und *Ausschluss* steuern die Verwendung, z. B. `KUNDENTYP=B2C;ANZAHLUNG>0`.
   Platzhalter in doppelten geschweiften Klammern, z. B. `{{GESAMTPREIS}}`.
@@ -181,11 +190,19 @@ Vertrag `[ANGABE FEHLT: …]` und die Prüfung meldet ROT.
 - **Absprache in vier Schritten:** Auftraggeber (privat/geschäftlich), Veranstaltung, Gäste & Verpflegung
   (Personen – auch „circa" –, Vegetarier, Veganer, Kinder, Allergien, Menü oder Buffet, Hotelzimmer),
   Wünsche & Konditionen. Rechts erscheinen laufend die zutreffenden **Regeln & Hinweise**.
-- **Beratungsregeln** pflegen Sie unter „Beratungsregeln": Bereich, Titel, Bedingung (z. B.
+- **Beratungsregeln** pflegen Sie unter „Einstellungen > Beratungsregeln": Bereich, Titel, Bedingung (z. B.
   `SERVICEFORM=Buffet;PERSONEN<20`), Art (HINWEIS, PFLICHT, SPERRE) und Text. Eine SPERRE verhindert die normale Freigabe.
-- **Menü zusammenstellen:** im Reiter „Leistungen & Menü" nach Gängen; Kostform (vegetarisch/vegan) ist gekennzeichnet.
+- **Menü zusammenstellen:** im Schritt „2 Leistungen" nach Gängen; Kostform (vegetarisch/vegan) ist gekennzeichnet.
 - **Unverbindliche Preisempfehlung:** jede Leistung zeigt ihre Empfehlung. Über „Preis" lässt sich je Position ein
   individueller Preis vereinbaren; Abweichungen werden angezeigt, größere Unterschreitungen brauchen eine Genehmigung.
 - **No-Show-Gebühr:** das Programm schlägt einen Betrag je nicht erschienener Person vor (Personenpreis abzüglich
   ersparter Aufwendungen). „Übernehmen" nimmt die Regelung in den Vertrag auf.
 - **Unterschrift:** druckempfindliche Tinte mit Stift oder Finger; die Unterschrift wird in die PDF eingebettet.
+
+## Wenn das Programm träge wirkt
+
+„Einstellungen > Systemdiagnose" zeigt, ob Windows das Programm grafikbeschleunigt zeichnet (Stufe 2 = in Ordnung;
+Stufe 0 = Softwaredarstellung, meist ein fehlender Grafiktreiber), welche Touch-Verarbeitung aktiv ist und welche
+Bedienaktionen länger als 0,12 Sekunden gedauert haben (Protokoll `leistung.log` im Datenordner). Dort lässt sich
+versuchsweise die neuere Windows-Zeigereingabe einschalten; danach bitte die Unterschrift mit Stift und Finger
+testen und bei Problemen zurückschalten.

@@ -12,6 +12,9 @@
 
 - Bedienung mit Finger und Stift auf echter Hardware (Dell Latitude 7212): Treffgenauigkeit, Skalierung,
   Bildschirmtastatur, Unterschrift mit Stift, Drag-and-drop mit dem Finger.
+- Ursache der vom Anwender gemeldeten trägen Bedienung auf dem Tablet: auf dem Build-Server nicht nachstellbar
+  (dort reagieren alle Bildschirme im Millisekundenbereich). Die Systemdiagnose liefert die Messwerte vom Gerät.
+  Die optionale Windows-Zeigereingabe (Systemdiagnose) ist auf echter Hardware nicht erprobt.
 - Echter E-Mail-Versand über Outlook und SMTP, Passwortablage in der Windows-Anmeldeinformationsverwaltung.
 - Öffnen von PDFs mit dem Standardprogramm, Datei- und Ordnerauswahldialoge.
 - Dauerbetrieb mit großen Datenmengen.
