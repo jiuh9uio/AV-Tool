@@ -137,7 +137,8 @@ public static class Leistung
 
         if (!schnell)
         {
-            var cpu = LeerlaufCpu(1500);
+            // Zwei Messfenster, das ruhigere zählt: direkt nach einer Bedienung arbeitet die Laufzeitumgebung kurz nach.
+            var cpu = Math.Min(LeerlaufCpu(1200), LeerlaufCpu(1200));
             res.Add(new(cpu < 4 ? "GUT" : cpu < 15 ? "ACHTUNG" : "PROBLEM", "Prozessorlast im Leerlauf", $"{cpu:0.0} % eines Kerns",
                 cpu < 4 ? "Das Programm rechnet nicht im Hintergrund." : "Das Programm arbeitet, obwohl nichts bedient wird – bitte dieses Ergebnis melden."));
         }

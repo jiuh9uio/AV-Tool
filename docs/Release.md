@@ -8,6 +8,14 @@ kein Excel, kein Browser, kein Server, kein .NET erforderlich.
 - Windows meldet beim ersten Start möglicherweise einen unbekannten Herausgeber (die EXE ist nicht signiert):
   „Weitere Informationen" > „Trotzdem ausführen".
 
+### Neu in 2.2.1
+- **Leistungstest** (Einstellungen): misst auf Ihrem Gerät in wenigen Sekunden Arbeitsspeicher, Prozessorlast im
+  Leerlauf, Grafikbeschleunigung, Bildaufbau, Speichern, Speicherort der Daten, Energiesparmodus und Windows-Dienste,
+  die das Programm mitlesen – mit Ampel, Erklärung und Abhilfe per Antippen. Läuft einmal nach dem Update von selbst
+  und meldet sich nur, wenn etwas auffällt.
+- Messwerte vom Windows-Testrechner: rund 200 MB Arbeitsspeicher, im Leerlauf 0–2 % eines Prozessorkerns,
+  Seitenwechsel 10–90 ms.
+
 ### Neu in 2.2.0
 - **Von Grund auf einrichten:** Neuinstallationen beginnen leer. Die Einrichtung fragt Schritt für Schritt
   (Betrieb, Angebot, Räume, Zahlung, Absage). Unter „Einstellungen > Einrichtung / Zurücksetzen" lassen sich alle

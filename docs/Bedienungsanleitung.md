@@ -204,8 +204,10 @@ Vertrag `[ANGABE FEHLT: …]` und die Prüfung meldet ROT.
 
 ## Wenn das Programm träge wirkt
 
-„Einstellungen > Systemdiagnose" zeigt, ob Windows das Programm grafikbeschleunigt zeichnet (Stufe 2 = in Ordnung;
-Stufe 0 = Softwaredarstellung, meist ein fehlender Grafiktreiber), welche Touch-Verarbeitung aktiv ist und welche
-Bedienaktionen länger als 0,12 Sekunden gedauert haben (Protokoll `leistung.log` im Datenordner). Dort lässt sich
-versuchsweise die neuere Windows-Zeigereingabe einschalten; danach bitte die Unterschrift mit Stift und Finger
-testen und bei Problemen zurückschalten.
+**Einstellungen > Leistungstest** misst auf dem Gerät: Arbeitsspeicher, Prozessorlast im Leerlauf,
+Grafikbeschleunigung, Bildaufbau einer Seite, Geschwindigkeit beim Speichern, Speicherort der Daten (Cloud-Ordner,
+USB-Stick und Netzlaufwerke bremsen stark), Energiesparmodus und Windows-Dienste, die die Oberfläche mitlesen.
+Jede Zeile hat eine Ampel und eine Erklärung; wo es eine Abhilfe gibt, steht daneben eine Schaltfläche
+(Daten auf das Gerät verschieben, Schnellmodus, Windows-Zeigereingabe). „Ergebnis kopieren" legt die Messwerte in
+die Zwischenablage. Schnellmodus und Zeigereingabe sind auf echter Hardware nicht erprobt – danach bitte Tastatur
+und Unterschrift testen und bei Problemen zurückschalten.
