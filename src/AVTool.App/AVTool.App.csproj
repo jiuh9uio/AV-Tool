@@ -20,6 +20,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\AVTool.Core\AVTool.Core.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\start.png" />
     <Resource Include="Assets\app.ico" />
