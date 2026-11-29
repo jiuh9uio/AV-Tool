@@ -4,9 +4,9 @@ Option Explicit
 Private Sub AddV(ByVal res As Collection, ByVal regel As String, ByVal stufe As String, ByVal text As String)
     Dim d As clsDict
     Set d = New clsDict
-    d.Put "Regel", regel
-    d.Put "Stufe", stufe          ' BLOCK = verhindert Freigabe, WARN = Hinweis
-    d.Put "Text", text
+    d.Sets "Regel", regel
+    d.Sets "Stufe", stufe          ' BLOCK = verhindert Freigabe, WARN = Hinweis
+    d.Sets "Text", text
     res.Add d
 End Sub
 
@@ -81,7 +81,7 @@ Public Sub RabattGenehmigen(ByVal vid As String)
     Dim v As clsDict
     modSecurity.Require "RABATT_GENEHMIGEN"
     Set v = modAgreement.GetVorgang(vid)
-    v.Put "RabattGenehmigtVon", modSecurity.UserName & " am " & modUtil.FmtDate(Date)
+    v.Sets "RabattGenehmigtVon", modSecurity.UserName & " am " & modUtil.FmtDate(Date)
     modAgreement.SaveVorgang v
     modAudit.LogEvent "RABATT_GENEHMIGT", "Vorgang", vid, modUtil.FmtPct(v.GetN("RabattProzent"))
 End Sub

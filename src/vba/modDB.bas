@@ -129,7 +129,7 @@ Public Function ReadRow(ByVal tbl As String, ByVal r As Long) As clsDict
     Set ws = Sh(tbl)
     n = ColCount(tbl)
     For c = 1 To n
-        d.Put CStr(ws.Cells(1, c).Value), ws.Cells(r, c).Value
+        d.Sets CStr(ws.Cells(1, c).Value), ws.Cells(r, c).Value
     Next c
     Set ReadRow = d
 End Function
@@ -145,7 +145,7 @@ End Sub
 Public Function Insert(ByVal tbl As String, ByVal d As clsDict) As Long
     Dim r As Long, pk As String
     pk = FieldName(tbl, 1)
-    If Len(d.Gets(pk)) = 0 Then d.Put pk, NextId(tbl)
+    If Len(d.Gets(pk)) = 0 Then d.Sets pk, NextId(tbl)
     r = LastRow(tbl) + 1
     If r = 2 And Len(CStr(Sh(tbl).Cells(2, 1).Value)) > 0 Then r = 3
     WriteRow tbl, r, d
@@ -174,9 +174,9 @@ Public Sub SetCfg(ByVal schluessel As String, ByVal wert As String)
         SetV "tblConfig", r, "Wert", wert
     Else
         Set d = New clsDict
-        d.Put "Schluessel", schluessel
-        d.Put "Wert", wert
-        d.Put "Gruppe", "System"
+        d.Sets "Schluessel", schluessel
+        d.Sets "Wert", wert
+        d.Sets "Gruppe", "System"
         Insert "tblConfig", d
     End If
 End Sub

@@ -22,7 +22,7 @@ Private Sub PutP(ByVal ctx As clsDict, ByVal name As String, ByVal wert As Strin
             wert = ersatz
         End If
     End If
-    ctx.Put "P_" & name, wert
+    ctx.Sets "P_" & name, wert
 End Sub
 
 ' Kontext eines Vorgangs: Variablen fuer Klauselbedingungen (ohne Praefix) und Platzhalterwerte (Praefix P_).
@@ -42,27 +42,27 @@ Public Function BuildContext(ByVal vid As String) As clsDict
     If modUtil.HasDate(v.Item("Datum")) Then tage = CLng(CDate(v.GetD("Datum")) - Date)
 
     ' ---- Variablen fuer Bedingungen
-    ctx.Put "KUNDENTYP", typ
-    ctx.Put "KAUFMANN", IIf(typ = "OEFF" Or (typ = "B2B" And k.GetN("Kaufmann") = 1), 1, 0)
-    ctx.Put "ART", v.Gets("Veranstaltungsart")
-    ctx.Put "EXKLUSIV", CLng(v.GetN("Exklusiv"))
-    ctx.Put "PERSONEN", v.GetN("Personen")
-    ctx.Put "MINDESTPERSONEN", v.GetN("MindestPersonen")
-    ctx.Put "MINDESTUMSATZ", mu
-    ctx.Put "RAUMMIETE", raumN
-    ctx.Put "PAUSCHALE_PP", t.GetN("PauschalePPNetto")
-    ctx.Put "ANZAHLUNG", v.GetN("AnzahlungProzent")
-    ctx.Put "SONDEROEFFNUNG", IIf(v.GetN("Sonderoeffnung") = 1 Or t.GetN("NettoSonder") > 0, 1, 0)
-    ctx.Put "FREMDDIENSTLEISTER", IIf(v.GetN("Fremddienstleister") = 1 Or modCatalog.HasKategorie(vid, "Fremdleistungen"), 1, 0)
-    ctx.Put "EIGENE_SPEISEN", CLng(v.GetN("EigeneSpeisen"))
-    ctx.Put "MUSIK", CLng(v.GetN("Musik"))
-    ctx.Put "ABSCHLUSSORT", modUtil.Nz(v.Gets("Abschlussort"), "GESCHAEFTSRAUM")
-    ctx.Put "ANRECHNUNG", CLng(v.GetN("Anrechnung"))
-    ctx.Put "NEBENABSPRACHEN", IIf(Len(Trim$(v.Gets("Nebenabsprachen"))) > 0, 1, 0)
-    ctx.Put "MODELL", CLng(v.GetN("Abrechnungsmodell"))
-    ctx.Put "TAGE_BIS_EVENT", tage
-    ctx.Put "BRUTTO", t.GetN("Brutto")
-    ctx.Put "NETTO", t.GetN("Netto")
+    ctx.Sets "KUNDENTYP", typ
+    ctx.Sets "KAUFMANN", IIf(typ = "OEFF" Or (typ = "B2B" And k.GetN("Kaufmann") = 1), 1, 0)
+    ctx.Sets "ART", v.Gets("Veranstaltungsart")
+    ctx.Sets "EXKLUSIV", CLng(v.GetN("Exklusiv"))
+    ctx.Sets "PERSONEN", v.GetN("Personen")
+    ctx.Sets "MINDESTPERSONEN", v.GetN("MindestPersonen")
+    ctx.Sets "MINDESTUMSATZ", mu
+    ctx.Sets "RAUMMIETE", raumN
+    ctx.Sets "PAUSCHALE_PP", t.GetN("PauschalePPNetto")
+    ctx.Sets "ANZAHLUNG", v.GetN("AnzahlungProzent")
+    ctx.Sets "SONDEROEFFNUNG", IIf(v.GetN("Sonderoeffnung") = 1 Or t.GetN("NettoSonder") > 0, 1, 0)
+    ctx.Sets "FREMDDIENSTLEISTER", IIf(v.GetN("Fremddienstleister") = 1 Or modCatalog.HasKategorie(vid, "Fremdleistungen"), 1, 0)
+    ctx.Sets "EIGENE_SPEISEN", CLng(v.GetN("EigeneSpeisen"))
+    ctx.Sets "MUSIK", CLng(v.GetN("Musik"))
+    ctx.Sets "ABSCHLUSSORT", modUtil.Nz(v.Gets("Abschlussort"), "GESCHAEFTSRAUM")
+    ctx.Sets "ANRECHNUNG", CLng(v.GetN("Anrechnung"))
+    ctx.Sets "NEBENABSPRACHEN", IIf(Len(Trim$(v.Gets("Nebenabsprachen"))) > 0, 1, 0)
+    ctx.Sets "MODELL", CLng(v.GetN("Abrechnungsmodell"))
+    ctx.Sets "TAGE_BIS_EVENT", tage
+    ctx.Sets "BRUTTO", t.GetN("Brutto")
+    ctx.Sets "NETTO", t.GetN("Netto")
 
     ' ---- Platzhalter
     PutP ctx, "FIRMA_NAME", modDB.Cfg("FIRMA_NAME"), True
@@ -106,7 +106,7 @@ Public Function BuildContext(ByVal vid As String) As clsDict
         PutP ctx, "GESAMTPREIS", IIf(t.GetN("Netto") > 0, modUtil.FmtEuro(t.GetN("Netto")) & " zzgl. gesetzlicher USt (" & modUtil.FmtEuro(t.GetN("Brutto")) & " brutto)", ""), True
     End If
     anzB = modUtil.Round2(t.GetN("Brutto") * v.GetN("AnzahlungProzent") / 100)
-    ctx.Put "ANZAHLUNG_BETRAG_NUM", anzB
+    ctx.Sets "ANZAHLUNG_BETRAG_NUM", anzB
     PutP ctx, "ANZAHLUNG_PROZENT", IIf(v.GetN("AnzahlungProzent") > 0, modUtil.FmtNum(v.GetN("AnzahlungProzent"), 0), ""), True
     PutP ctx, "ANZAHLUNG_BETRAG", IIf(anzB > 0, modUtil.FmtEuro(anzB) & " (einschließlich Umsatzsteuer)", ""), True
     PutP ctx, "ANZAHLUNG_FAELLIG", modUtil.FmtDate(v.Item("AnzahlungFaellig")), True
@@ -270,25 +270,25 @@ Public Function GenerateVirtual(ByVal vid As String) As Collection
             text = Replace(text, ", vertreten durch {{KUNDE_VERTRETER}}", "")
         End If
         Set d = New clsDict
-        d.Put "Nr", nr
-        d.Put "KlauselKey", modDB.GetS("tblKlauseln", r, "KlauselKey")
-        d.Put "KlauselVersion", modDB.GetN("tblKlauseln", r, "Version")
-        d.Put "Thema", modDB.GetS("tblKlauseln", r, "Thema")
-        d.Put "Titel", modDB.GetS("tblKlauseln", r, "Titel")
-        d.Put "Text", FillText(text, ctx)
-        d.Put "Individuell", IIf(modDB.GetS("tblKlauseln", r, "Thema") = "Individuelle Nebenabsprachen", 1, 0)
-        d.Put "Rechtsgrundlagen", modDB.GetS("tblKlauseln", r, "Rechtsgrundlagen")
+        d.Sets "Nr", nr
+        d.Sets "KlauselKey", modDB.GetS("tblKlauseln", r, "KlauselKey")
+        d.Sets "KlauselVersion", modDB.GetN("tblKlauseln", r, "Version")
+        d.Sets "Thema", modDB.GetS("tblKlauseln", r, "Thema")
+        d.Sets "Titel", modDB.GetS("tblKlauseln", r, "Titel")
+        d.Sets "Text", FillText(text, ctx)
+        d.Sets "Individuell", IIf(modDB.GetS("tblKlauseln", r, "Thema") = "Individuelle Nebenabsprachen", 1, 0)
+        d.Sets "Rechtsgrundlagen", modDB.GetS("tblKlauseln", r, "Rechtsgrundlagen")
         res.Add d
     Next rr
     Set d = New clsDict
-    d.Put "Nr", 900
-    d.Put "KlauselKey", "ANLAGE_1"
-    d.Put "KlauselVersion", 0
-    d.Put "Thema", "Anlage"
-    d.Put "Titel", "Anlage 1 - Leistungsverzeichnis"
-    d.Put "Text", Leistungsverzeichnis(vid, ctx.Gets("KUNDENTYP"))
-    d.Put "Individuell", 0
-    d.Put "Rechtsgrundlagen", ""
+    d.Sets "Nr", 900
+    d.Sets "KlauselKey", "ANLAGE_1"
+    d.Sets "KlauselVersion", 0
+    d.Sets "Thema", "Anlage"
+    d.Sets "Titel", "Anlage 1 - Leistungsverzeichnis"
+    d.Sets "Text", Leistungsverzeichnis(vid, ctx.Gets("KUNDENTYP"))
+    d.Sets "Individuell", 0
+    d.Sets "Rechtsgrundlagen", ""
     res.Add d
     Set GenerateVirtual = res
 End Function
@@ -389,21 +389,21 @@ Public Function DiffClauses(ByVal alt As Collection, ByVal neu As Collection) As
         Set o = FindByKey(alt, d.Gets("KlauselKey"))
         If o Is Nothing Then
             Set x = New clsDict
-            x.Put "Art", "NEU": x.Put "KlauselKey", d.Gets("KlauselKey"): x.Put "Titel", d.Gets("Titel")
-            x.Put "Alt", "": x.Put "Neu", d.Gets("Text")
+            x.Sets "Art", "NEU": x.Sets "KlauselKey", d.Gets("KlauselKey"): x.Sets "Titel", d.Gets("Titel")
+            x.Sets "Alt", "": x.Sets "Neu", d.Gets("Text")
             res.Add x
         ElseIf o.Gets("Text") <> d.Gets("Text") Then
             Set x = New clsDict
-            x.Put "Art", "GEAENDERT": x.Put "KlauselKey", d.Gets("KlauselKey"): x.Put "Titel", d.Gets("Titel")
-            x.Put "Alt", o.Gets("Text"): x.Put "Neu", d.Gets("Text")
+            x.Sets "Art", "GEAENDERT": x.Sets "KlauselKey", d.Gets("KlauselKey"): x.Sets "Titel", d.Gets("Titel")
+            x.Sets "Alt", o.Gets("Text"): x.Sets "Neu", d.Gets("Text")
             res.Add x
         End If
     Next d
     For Each d In alt
         If FindByKey(neu, d.Gets("KlauselKey")) Is Nothing Then
             Set x = New clsDict
-            x.Put "Art", "ENTFALLEN": x.Put "KlauselKey", d.Gets("KlauselKey"): x.Put "Titel", d.Gets("Titel")
-            x.Put "Alt", d.Gets("Text"): x.Put "Neu", ""
+            x.Sets "Art", "ENTFALLEN": x.Sets "KlauselKey", d.Gets("KlauselKey"): x.Sets "Titel", d.Gets("Titel")
+            x.Sets "Alt", d.Gets("Text"): x.Sets "Neu", ""
             res.Add x
         End If
     Next d
@@ -499,32 +499,32 @@ Public Function CreateDraft(ByVal vid As String) As Long
     End If
     Set k = modAgreement.KundeOf(vid)
     Set c = New clsDict
-    c.Put "ID", modDB.NextId("tblVertraege")
-    c.Put "VorgangID", vid
-    c.Put "Version", version + 1
-    c.Put "Art", IIf(signed > 0, "Nachtrag", "Vertrag")
-    c.Put "Status", "Entwurf"
-    c.Put "ErstelltAm", Date
-    c.Put "ErstelltVon", modSecurity.UserName
-    c.Put "Gesperrt", 0
-    c.Put "Bestaetigt", 0
-    c.Put "BasisVertragID", signed
-    c.Put "Kundentyp", modUtil.Nz(k.Gets("Typ"), "B2C")
-    c.Put "Signaturart", modDB.Cfg("SIGNATUR_STUFE")
+    c.Sets "ID", modDB.NextId("tblVertraege")
+    c.Sets "VorgangID", vid
+    c.Sets "Version", version + 1
+    c.Sets "Art", IIf(signed > 0, "Nachtrag", "Vertrag")
+    c.Sets "Status", "Entwurf"
+    c.Sets "ErstelltAm", Date
+    c.Sets "ErstelltVon", modSecurity.UserName
+    c.Sets "Gesperrt", 0
+    c.Sets "Bestaetigt", 0
+    c.Sets "BasisVertragID", signed
+    c.Sets "Kundentyp", modUtil.Nz(k.Gets("Typ"), "B2C")
+    c.Sets "Signaturart", modDB.Cfg("SIGNATUR_STUFE")
     modDB.Insert "tblVertraege", c
     CreateDraft = CLng(c.GetN("ID"))
     For Each d In neu
         Set x = New clsDict
-        x.Put "ID", modDB.NextId("tblVertragsklauseln")
-        x.Put "VertragID", CreateDraft
-        x.Put "Nr", d.GetN("Nr")
-        x.Put "KlauselKey", d.Gets("KlauselKey")
-        x.Put "KlauselVersion", d.GetN("KlauselVersion")
-        x.Put "Thema", d.Gets("Thema")
-        x.Put "Titel", d.Gets("Titel")
-        x.Put "Text", d.Gets("Text")
-        x.Put "Individuell", d.GetN("Individuell")
-        x.Put "Rechtsgrundlagen", d.Gets("Rechtsgrundlagen")
+        x.Sets "ID", modDB.NextId("tblVertragsklauseln")
+        x.Sets "VertragID", CreateDraft
+        x.Sets "Nr", d.GetN("Nr")
+        x.Sets "KlauselKey", d.Gets("KlauselKey")
+        x.Sets "KlauselVersion", d.GetN("KlauselVersion")
+        x.Sets "Thema", d.Gets("Thema")
+        x.Sets "Titel", d.Gets("Titel")
+        x.Sets "Text", d.Gets("Text")
+        x.Sets "Individuell", d.GetN("Individuell")
+        x.Sets "Rechtsgrundlagen", d.Gets("Rechtsgrundlagen")
         modDB.Insert "tblVertragsklauseln", x
     Next d
     modDB.SetV "tblVertraege", ContractRow(CreateDraft), "TextHash", modSHA256.HashText(ContractText(CreateDraft))
@@ -636,12 +636,12 @@ Public Function NewClauseVersion(ByVal d As clsDict) As Long
             modDB.SetV "tblKlauseln", r, "Aktiv", 0
         End If
     Next r
-    d.Put "ID", modDB.NextId("tblKlauseln")
-    d.Put "Version", version + 1
-    d.Put "Aktiv", 1
-    d.Put "GueltigAb", Date
-    d.Put "GeaendertVon", modSecurity.UserName
-    d.Put "Pruefstatus", "ENTWURF_UNGEPRUEFT"
+    d.Sets "ID", modDB.NextId("tblKlauseln")
+    d.Sets "Version", version + 1
+    d.Sets "Aktiv", 1
+    d.Sets "GueltigAb", Date
+    d.Sets "GeaendertVon", modSecurity.UserName
+    d.Sets "Pruefstatus", "ENTWURF_UNGEPRUEFT"
     modDB.Insert "tblKlauseln", d
     NewClauseVersion = CLng(d.GetN("ID"))
     modAudit.LogEvent "KLAUSEL_VERSION", "Klausel", d.Gets("KlauselKey"), "Version " & (version + 1)

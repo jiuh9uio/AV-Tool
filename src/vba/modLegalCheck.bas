@@ -28,19 +28,19 @@ Public Sub AddFinding(ByVal cid As Long, ByVal nr As Long, ByVal titel As String
     If IsMissing(alternative) Then alternative = ""
     If IsMissing(verif) Then verif = ""
     Set d = New clsDict
-    d.Put "ID", modDB.NextId("tblPruefung")
-    d.Put "VertragID", cid
-    d.Put "KlauselNr", nr
-    d.Put "Titel", titel
-    d.Put "Instanz", instanz
-    d.Put "Stufe", stufe
-    d.Put "Begruendung", begruendung
-    d.Put "Rechtsgrundlage", rg
-    d.Put "Angriffspunkte", angriff
-    d.Put "Vorschlag", vorschlag
-    d.Put "Alternative", CStr(alternative)
-    d.Put "Pruefdatum", Date
-    d.Put "Verifizierung", CStr(verif)
+    d.Sets "ID", modDB.NextId("tblPruefung")
+    d.Sets "VertragID", cid
+    d.Sets "KlauselNr", nr
+    d.Sets "Titel", titel
+    d.Sets "Instanz", instanz
+    d.Sets "Stufe", stufe
+    d.Sets "Begruendung", begruendung
+    d.Sets "Rechtsgrundlage", rg
+    d.Sets "Angriffspunkte", angriff
+    d.Sets "Vorschlag", vorschlag
+    d.Sets "Alternative", CStr(alternative)
+    d.Sets "Pruefdatum", Date
+    d.Sets "Verifizierung", CStr(verif)
     modDB.Insert "tblPruefung", d
 End Sub
 

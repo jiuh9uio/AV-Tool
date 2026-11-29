@@ -10,7 +10,7 @@ Private Sub Class_Initialize()
     Set mVals = New Collection
 End Sub
 
-Public Sub Put(ByVal k As String, ByVal v As Variant)
+Public Sub Sets(ByVal k As String, ByVal v As Variant)
     Dim u As String
     u = UCase$(k)
     If Has(k) Then

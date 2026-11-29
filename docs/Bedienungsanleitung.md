@@ -1,0 +1,178 @@
+# Bedienungsanleitung
+
+Die Anwendung startet automatisch beim Öffnen von `AVTool.xlsm` (Makros aktiviert). Alle Arbeitsschritte
+erfolgen in Formularen; die Tabellenblätter bleiben ausgeblendet. Alle Schaltflächen sind für Finger und Stift
+ausgelegt; überall, wo Text einzugeben ist, blendet „Bildschirmtastatur" die Windows-Tastatur ein.
+
+## 1. Anmeldung und Rollen
+
+Benutzer wählen, PIN über den Ziffernblock eingeben, „Anmelden".
+
+| Rolle | Darf zusätzlich |
+|---|---|
+| MA (Mitarbeiter) | Vorgänge bearbeiten, Verträge erzeugen, unauffällige Verträge freigeben, versenden |
+| GF (Geschäftsführung) | Verträge mit erhöhtem Risiko (ORANGE) oder Richtlinienverstößen freigeben, Rabatte genehmigen, Katalog, Klauseln, Rechtsdatenbank, Richtlinien pflegen |
+| ADMIN | Verträge mit roten Feststellungen freigeben (nur mit Begründung), Benutzer verwalten, Datentabellen einblenden, Löschkonzept ausführen, Tests |
+
+## 2. Dashboard
+
+Zehn Kennzahlen: offene Absprachen, unbestätigte Veranstaltungen, ausstehende Vertragsunterschriften, anstehende
+Veranstaltungen, offene Anzahlungen, auslaufende Angebotsfristen, rechtliche Warnmeldungen, unrentable
+Veranstaltungen, erwarteter Veranstaltungsumsatz, Vertrags- und Stornorisiken. Kennzahl antippen → zugehörige
+Vorgänge erscheinen in der Liste → „Vorgang öffnen".
+
+Linke Leiste: Neue Absprache, Vorgänge (Suche), Leistungskatalog, Klauselbibliothek, Rechtsdatenbank,
+Einstellungen, Versandwarteschlange, Datensicherung, Speichern und beenden.
+
+## 3. Neue Absprache
+
+„Neue Absprache" → Veranstaltungsart, Auftraggeber (neu oder vorhanden) und Art des Auftraggebers wählen →
+„Anlegen und öffnen". Der Vorgang erhält automatisch eine Vorgangsnummer (`V-JJJJ-NNNN`).
+
+## 4. Vorgang
+
+Kopfzeile: Vorgangsnummer, Art, Datum, Kunde, Status, Gesamtpreis; rechts **Kundenmodus** und
+„Speichern und schließen". Darunter sechs Reiter.
+
+### Kundenmodus
+
+„Kundenmodus: EIN" blendet alles Interne aus: Reiter Kalkulation und Vorgangsakte, Deckungsbeitragsanzeige,
+Prüfergebnisse, Richtlinien, Rabatt- und Budgetfeld. Zum Verlassen ist die PIN des angemeldeten Benutzers
+erforderlich. Vor dem Platznehmen beim Kunden einschalten.
+
+### Reiter „Absprache"
+
+Drei Seiten (links): **1 Auftraggeber**, **2 Veranstaltung**, **3 Details und Konditionen**.
+Die Maske passt sich an: Felder für Firma/Vertreter erscheinen nur bei Geschäftskunden und öffentlichen
+Einrichtungen; Aufbau/Abbau, Technik, Dekoration, Musik und Personal je nach Veranstaltungsart.
+Datum über Tag/Monat/Jahr, Uhrzeiten und Raum über Auswahllisten, Personenzahlen über „+ 1 / + 5 / − 5".
+Gespeichert wird beim Wechsel des Reiters, beim Schließen und über „Zwischenspeichern".
+
+Wichtige Felder für den Vertrag:
+
+- **Kaufmann / juristische Person des öffentlichen Rechts** – nur dann wird eine Gerichtsstandsklausel verwendet.
+- **Garantierte Mindestpersonenzahl** – Grundlage der Abrechnung personenbezogener Leistungen.
+- **Ort des Vertragsschlusses** – außerhalb der Geschäftsräume/Fernabsatz löst bei Verbrauchern den
+  Widerrufshinweis und eine Warnung aus.
+- **Individuelle Nebenabsprachen** – werden als eigener Paragraf aufgenommen. Den Verhandlungsverlauf in der
+  Vorgangsakte als „Aushandlung" dokumentieren; sonst meldet die Prüfung ein erhöhtes Risiko.
+
+Wird eine vertragsrelevante Angabe geändert, nachdem bereits eine Vertragsversion existiert, nennt die Anwendung
+die betroffenen Vertragsbestandteile.
+
+### Reiter „Leistungen" (Beratungskatalog)
+
+Links Kategorien („Schnellwahl" = häufig verwendete Leistungen) und Suche, in der Mitte Kacheln mit
+Bezeichnung, Beschreibung, optionalem Bild und Preis (Verbraucher: Bruttopreise; Geschäftskunden: Nettopreise),
+rechts die Auswahl mit Mengen und der **laufend aktualisierten Gesamtsumme**.
+
+- „+ Hinzufügen" übernimmt die Leistung mit sinnvoller Menge (je Person → Personenzahl, je Stunde → Dauer).
+- „+ / −" ändert die Menge der markierten Position, „Entfernen" löscht sie.
+- Ausschluss- und Kombinationsregeln sowie Mindestmengen werden geprüft; Hinweise erscheinen unter den Kacheln.
+- Ein „Mindestumsatz" aus dem Katalog wird als Vertragsbedingung übernommen, nicht als Rechnungsposition.
+- Im internen Modus zeigt das Feld unten rechts Deckungsbeitrag, Bewertung und – falls nötig – einen Vorschlag
+  für Raummiete oder Mindestumsatz.
+
+Drag-and-drop ist nicht umgesetzt; die Auswahl erfolgt durch Antippen.
+
+### Reiter „Kalkulation" (nur intern)
+
+Links die vollständige interne Kalkulation und die Prüfung der Unternehmensrichtlinien
+(`[SPERRE]` = verhindert die Standardfreigabe). Rechts die sieben Abrechnungsmodelle mit Vorschlagswerten,
+erwartetem Deckungsbeitrag und – nach Antippen – der wirtschaftlichen Begründung.
+„Vorschlag übernehmen" trägt Raummiete, Mindestumsatz bzw. Personenpauschale in den Vorgang ein.
+„Rabatt genehmigen" dokumentiert die Genehmigung der Geschäftsführung.
+Darunter Empfehlungen zu Anzahlung, Verlängerungsgebühr, Personalpauschale und Preisuntergrenzen.
+
+### Reiter „Vertrag"
+
+- Auswahlliste: **Live-Vorschau** (aktueller Stand der Absprache) oder eine gespeicherte Version.
+- **Version speichern**: erzeugt eine neue Vertragsversion mit Prüfwert. Nach Unterzeichnung entsteht
+  stattdessen automatisch ein **Nachtrag**, der nur die Änderungen enthält.
+- **Prüfen**: Regelprüfung; rechts erscheint je Klausel die Ampel. Antippen zeigt Begründung, Rechtsgrundlage,
+  Angriffspunkte, Verbesserungsvorschlag, alternative Formulierung, Prüfdatum, Verifizierungsstatus und die
+  Erläuterung zur Klausel. „Erläuterung ein/aus" klappt den Bereich ein und aus.
+- **Gegenprüfung**: Angriffspunkte aus Sicht der Gegenseite und Verbesserungsvorschläge der zweiten Instanz.
+- **Freigeben**: je nach Prüfergebnis und Rolle; bei Risiken ist eine Begründung einzugeben.
+- **PDF-Entwurf**, **Vergleichen** (Version gegen Vorgängerversion bzw. gegen den aktuellen Stand).
+
+Ampel: GRÜN = keine Auffälligkeit anhand geprüfter Grundlagen; GELB = Interpretationsspielraum; ORANGE =
+erhöhtes Risiko; ROT = potenziell unwirksam/unzulässig; GRAU = Rechtslage nicht ausreichend verifiziert.
+Solange die Rechtsgrundlagen in der Rechtsdatenbank nicht als geprüft dokumentiert sind, erscheinen
+unauffällige Klauseln GRAU. Die Prüfung ist keine Rechtsberatung.
+
+### Reiter „Vorgangsakte" (nur intern)
+
+Verlauf aller Ereignisse (Telefonate, E-Mails, Notizen, Aushandlungen, Bestätigungen, Preis-/Datenänderungen,
+Versionen, Unterschriften, Zahlungen, Stornierung). Neue Einträge über die „+"-Schaltflächen;
+„vertragsrelevant" markieren, wenn die Absprache den Vertragsinhalt betrifft.
+Rechts: Dokumente des Vorgangs (suchen, öffnen) und Zahlungen („Zahlung als erhalten buchen").
+„Stornierung erfassen" dokumentiert den Zugang und berechnet die Pauschale laut vertraglicher Staffel.
+„Akte exportieren" schreibt den Verlauf als Textdatei in den Ordner *Absprachen*.
+
+### Reiter „Abschluss"
+
+1. **Vertragsvorschau (PDF) öffnen** – gemeinsam mit dem Kunden lesen.
+2. **Bestätigung** des Vertragsinhalts durch den Auftraggeber ankreuzen (wird mit Zeitpunkt protokolliert).
+3. **Unterschrift Auftraggeber** – Name prüfen, mit Finger oder Stift im weißen Feld unterschreiben;
+   „Löschen und wiederholen" bei Bedarf; „Unterschrift übernehmen".
+4. **Unterschrift Unternehmen** – ebenso.
+5. **Vertrag abschließen** – erzeugt die finale PDF mit eingebetteten Unterschriften und Signaturprotokoll,
+   berechnet den SHA-256-Prüfwert, sperrt die Version, legt die Anzahlungsanforderung an.
+6. **Per E-Mail senden** – Vorschau mit Empfänger, Betreff, Text (aus der Vorlage, mit Anrede und Prüfwert),
+   Anhang. „Jetzt senden" oder „In Warteschlange legen". Ohne Internetverbindung bleibt die E-Mail in der
+   Warteschlange (Dashboard > Versandwarteschlange).
+
+Weitere Schaltflächen: unterzeichnete PDF öffnen, Integrität prüfen (vergleicht Text und PDF mit den
+gespeicherten Prüfwerten), Anzahlungsanforderung senden, Erinnerung senden.
+
+Die Unterschrift auf dem Touchscreen ist eine **einfache elektronische Signatur**. Sie ist keine qualifizierte
+elektronische Signatur und ersetzt nicht die gesetzliche Schriftform; ihr Beweiswert kann bestritten werden.
+Deshalb: Vertragskopie sofort an den Kunden senden, Anzahlung anfordern, bei hohen Auftragswerten zusätzlich
+auf Papier unterzeichnen lassen.
+
+## 5. Änderungen nach Vertragsabschluss
+
+Unterzeichnete Versionen können nicht bearbeitet werden. Absprache oder Leistungen ändern → Reiter „Vertrag" >
+„Version speichern" → es entsteht ein Nachtrag (nur die geänderten Regelungen) → prüfen, freigeben,
+unterzeichnen wie beim Hauptvertrag. Ohne inhaltliche Änderung wird kein Nachtrag erzeugt.
+
+## 6. Stammdaten
+
+- **Leistungskatalog**: Kategorie, Bezeichnung, Beschreibung, Einkaufs- und Selbstkosten, Nettopreis
+  (Brutto wird berechnet), Steuersatz, Einheit, Mindestmenge, Zeitabhängigkeit, Mindestmarge, Klauselthemen,
+  Stornobedingungen, Kombinations- und Ausschlussregeln, Bild, Schnellwahl, Aktiv. Unterschreitet der Preis die
+  Mindestmarge, erscheint ein Hinweis.
+- **Klauselbibliothek**: Speichern erzeugt eine neue Version; alte Versionen bleiben erhalten. Felder
+  *Bedingung* und *Ausschluss* steuern die Verwendung, z. B. `KUNDENTYP=B2C;ANZAHLUNG>0`.
+  Platzhalter in doppelten geschweiften Klammern, z. B. `{{GESAMTPREIS}}`.
+- **Rechtsdatenbank**: Einträge mit Quelle; „Als geprüft dokumentieren" nach eigener Prüfung gegen die amtliche
+  Quelle (Rechtsstand angeben); „CSV-Import" für aktualisierte Daten (importierte Einträge sind nicht
+  verifiziert). Geprüfte Einträge gelten nach `POL_RECHT_PRUEFINTERVALL_TAGE` wieder als veraltet.
+- **Einstellungen**: Firmenstammdaten, Richtlinien, Kalkulation, E-Mail, Pfade, Benutzer, Räume,
+  Veranstaltungsarten, E-Mail-Vorlagen, Rechtsprechung, Audit-Protokoll, externe Sicherung, Löschkonzept.
+
+## 7. Datensicherung und Dokumente
+
+- Automatische Sicherung einmal täglich beim Start, zusätzlich über „Datensicherung"; Ablage in
+  `Vertragsmanagement\Datensicherungen`, optional zusätzlich im externen Ordner.
+- Zwischenspeicherung beim Reiterwechsel (höchstens alle drei Minuten), nach jedem wichtigen Schritt und beim
+  Schließen.
+- Dokumente liegen je Vorgang in Unterordnern mit der Vorgangsnummer. Finale PDFs sind schreibgeschützt; die
+  Begleitdatei `*.sha256.txt` enthält den Prüfwert.
+
+## 8. Platzhalter und Bedingungsvariablen (für die Klauselpflege)
+
+Bedingungsvariablen: `KUNDENTYP` (B2C, B2B, OEFF), `KAUFMANN`, `ART`, `EXKLUSIV`, `PERSONEN`,
+`MINDESTPERSONEN`, `MINDESTUMSATZ`, `RAUMMIETE`, `PAUSCHALE_PP`, `ANZAHLUNG`, `SONDEROEFFNUNG`,
+`FREMDDIENSTLEISTER`, `EIGENE_SPEISEN`, `MUSIK`, `ABSCHLUSSORT`, `ANRECHNUNG`, `NEBENABSPRACHEN`, `MODELL`,
+`TAGE_BIS_EVENT`. Operatoren `= <> > < >= <=`, Verknüpfung mit `;` (UND), Alternativen mit `|`.
+
+Platzhalter: `FIRMA_NAME`, `FIRMA_ANSCHRIFT`, `FIRMA_VERTRETER`, `FIRMA_EMAIL`, `GERICHTSSTAND_ORT`,
+`KUNDE_NAME`, `KUNDE_ANSCHRIFT`, `KUNDE_VERTRETER`, `RECHNUNGSANSCHRIFT`, `ANSPRECHPARTNER`, `VORGANGSNR`,
+`VERTRAGSTYP`, `VERANSTALTUNGSART`, `DATUM`, `BEGINN`, `ENDE`, `AUFBAU_AB`, `ABBAU_BIS`, `RAUM`, `PERSONEN`,
+`MINDESTPERSONEN`, `MELDEFRIST_TAGE`, `TOLERANZ_PROZENT`, `SERVICEFORM`, `RAUMMIETE`, `MINDESTUMSATZ`,
+`PAUSCHALE_PP`, `GESAMTPREIS`, `ANZAHLUNG_PROZENT`, `ANZAHLUNG_BETRAG`, `ANZAHLUNG_FAELLIG`,
+`ZAHLUNGSZIEL_TAGE`, `STORNO_STAFFEL`, `VERLAENGERUNG_PREIS`, `VERLAENGERUNG_BIS`, `SONDEROEFFNUNG_ZUSCHLAG`,
+`KORKGELD`, `NEBENABSPRACHEN`, `SONDERWUENSCHE`, `ANGEBOT_GUELTIG_BIS`. Fehlt ein Pflichtwert, erscheint im
+Vertrag `[ANGABE FEHLT: …]` und die Prüfung meldet ROT.

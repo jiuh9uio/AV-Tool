@@ -15,22 +15,22 @@ Public Function RenderTemplate(ByVal schluessel As String, ByVal vid As String, 
     Set ctx = modContract.BuildContext(vid)
     Set k = modAgreement.KundeOf(vid)
     Set v = modAgreement.GetVorgang(vid)
-    ctx.Put "P_ANREDE", modAgreement.Anrede(k)
-    ctx.Put "P_FIRMA_BANK", modDB.Cfg("FIRMA_BANK")
-    ctx.Put "P_VERSION", ""
-    ctx.Put "P_PDF_HASH", ""
-    ctx.Put "P_DATUM", modUtil.FmtDate(v.Item("Datum"))
+    ctx.Sets "P_ANREDE", modAgreement.Anrede(k)
+    ctx.Sets "P_FIRMA_BANK", modDB.Cfg("FIRMA_BANK")
+    ctx.Sets "P_VERSION", ""
+    ctx.Sets "P_PDF_HASH", ""
+    ctx.Sets "P_DATUM", modUtil.FmtDate(v.Item("Datum"))
     If cid > 0 Then
         Set c = modContract.GetContract(cid)
-        ctx.Put "P_VERSION", c.Gets("Version")
-        ctx.Put "P_PDF_HASH", modUtil.Nz(c.Gets("PdfHash"), "(noch nicht abgeschlossen)")
+        ctx.Sets "P_VERSION", c.Gets("Version")
+        ctx.Sets "P_PDF_HASH", modUtil.Nz(c.Gets("PdfHash"), "(noch nicht abgeschlossen)")
     End If
     If ctx.GetN("ANZAHLUNG_BETRAG_NUM") > 0 Then
         anz = "Bitte überweisen Sie die vereinbarte Anzahlung von " & modUtil.FmtEuro(ctx.GetN("ANZAHLUNG_BETRAG_NUM")) & " bis zum " & _
               modUtil.FmtDate(v.Item("AnzahlungFaellig")) & " unter Angabe der Vorgangsnummer " & vid & "." & vbLf & vbLf
     End If
-    ctx.Put "P_ANZAHLUNG_TEXT", anz
-    ctx.Put "P_ANZAHLUNG_BETRAG", modUtil.FmtEuro(ctx.GetN("ANZAHLUNG_BETRAG_NUM"))
+    ctx.Sets "P_ANZAHLUNG_TEXT", anz
+    ctx.Sets "P_ANZAHLUNG_BETRAG", modUtil.FmtEuro(ctx.GetN("ANZAHLUNG_BETRAG_NUM"))
     RenderTemplate = modContract.FillText(t, ctx)
 End Function
 
@@ -40,18 +40,18 @@ Public Function Enqueue(ByVal vid As String, ByVal cid As Long, ByVal an As Stri
     Dim d As clsDict
     If InStr(an, "@") = 0 Then Err.Raise modUtil.ERR_BASE + 801, "modMail", "Keine gültige Empfängeradresse hinterlegt."
     Set d = New clsDict
-    d.Put "ID", modDB.NextId("tblVersand")
-    d.Put "VorgangID", vid
-    d.Put "VertragID", cid
-    d.Put "An", an
-    d.Put "Kopie", kopie
-    d.Put "Betreff", betreff
-    d.Put "Text", text
-    d.Put "Anhang", anhang
-    d.Put "Status", "WARTEND"
-    d.Put "ErstelltAm", modUtil.IsoStamp(Now)
-    d.Put "Versuche", 0
-    d.Put "Weg", modDB.Cfg("MAIL_WEG")
+    d.Sets "ID", modDB.NextId("tblVersand")
+    d.Sets "VorgangID", vid
+    d.Sets "VertragID", cid
+    d.Sets "An", an
+    d.Sets "Kopie", kopie
+    d.Sets "Betreff", betreff
+    d.Sets "Text", text
+    d.Sets "Anhang", anhang
+    d.Sets "Status", "WARTEND"
+    d.Sets "ErstelltAm", modUtil.IsoStamp(Now)
+    d.Sets "Versuche", 0
+    d.Sets "Weg", modDB.Cfg("MAIL_WEG")
     modDB.Insert "tblVersand", d
     Enqueue = CLng(d.GetN("ID"))
     modAudit.LogEvent "VERSAND_EINGEREIHT", "Vertrag", CStr(cid), an & " | " & betreff

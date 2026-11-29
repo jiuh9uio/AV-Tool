@@ -19,9 +19,9 @@ Public Function SaveItem(ByVal d As clsDict) As String
     Dim r As Long, marge As Double
     If Len(d.Gets("Bezeichnung")) = 0 Then Err.Raise modUtil.ERR_BASE + 301, "modCatalog", "Bezeichnung fehlt"
     If Not modUtil.InList(d.Gets("Kategorie"), KATEGORIEN) Then Err.Raise modUtil.ERR_BASE + 302, "modCatalog", "Unbekannte Kategorie: " & d.Gets("Kategorie")
-    d.Put "BruttoVK", modUtil.Round2(d.GetN("NettoVK") * (1 + d.GetN("UStSatz") / 100))
-    If Len(d.Gets("Einheit")) = 0 Then d.Put "Einheit", "Pauschal"
-    If d.GetN("Mindestmenge") <= 0 Then d.Put "Mindestmenge", 1
+    d.Sets "BruttoVK", modUtil.Round2(d.GetN("NettoVK") * (1 + d.GetN("UStSatz") / 100))
+    If Len(d.Gets("Einheit")) = 0 Then d.Sets "Einheit", "Pauschal"
+    If d.GetN("Mindestmenge") <= 0 Then d.Sets "Mindestmenge", 1
     If d.GetN("NettoVK") > 0 Then
         marge = (d.GetN("NettoVK") - d.GetN("Selbstkosten")) / d.GetN("NettoVK") * 100
         If marge < d.GetN("Mindestmarge") - 0.005 Then
@@ -29,8 +29,8 @@ Public Function SaveItem(ByVal d As clsDict) As String
         End If
     End If
     If Len(d.Gets("ID")) = 0 Or d.GetN("ID") = 0 Then
-        d.Put "ID", modDB.NextId("tblKatalog")
-        If Len(d.Gets("Aktiv")) = 0 Then d.Put "Aktiv", 1
+        d.Sets "ID", modDB.NextId("tblKatalog")
+        If Len(d.Gets("Aktiv")) = 0 Then d.Sets "Aktiv", 1
         modDB.Insert "tblKatalog", d
         modAudit.LogEvent "KATALOG_NEU", "Leistung", d.Gets("ID"), d.Gets("Bezeichnung")
     Else
@@ -108,7 +108,7 @@ Public Function AddPosition(ByVal vid As String, ByVal leistungId As Long, Optio
     Next rr
     ' Mindestumsatz ist keine Rechnungsposition, sondern eine Vertragsbedingung
     If it.Gets("Kategorie") = "Mindestumsätze" Then
-        v.Put "Mindestumsatz", it.GetN("NettoVK")
+        v.Sets "Mindestumsatz", it.GetN("NettoVK")
         modAgreement.SaveVorgang v
         AddPosition = "Mindestumsatz " & modUtil.FmtEuro(it.GetN("NettoVK")) & " netto wurde als Vertragsbedingung übernommen."
         Exit Function
@@ -136,17 +136,17 @@ Public Function AddPosition(ByVal vid As String, ByVal leistungId As Long, Optio
         End If
     End If
     Set d = New clsDict
-    d.Put "ID", modDB.NextId("tblPositionen")
-    d.Put "VorgangID", vid
-    d.Put "LeistungID", leistungId
-    d.Put "Kategorie", it.Gets("Kategorie")
-    d.Put "Bezeichnung", it.Gets("Bezeichnung")
-    d.Put "Menge", menge
-    d.Put "Einheit", it.Gets("Einheit")
-    d.Put "EinzelNetto", it.GetN("NettoVK")
-    d.Put "UStSatz", it.GetN("UStSatz")
-    d.Put "SelbstkostenEinheit", it.GetN("Selbstkosten")
-    d.Put "Hinweis", it.Gets("Beschreibung")
+    d.Sets "ID", modDB.NextId("tblPositionen")
+    d.Sets "VorgangID", vid
+    d.Sets "LeistungID", leistungId
+    d.Sets "Kategorie", it.Gets("Kategorie")
+    d.Sets "Bezeichnung", it.Gets("Bezeichnung")
+    d.Sets "Menge", menge
+    d.Sets "Einheit", it.Gets("Einheit")
+    d.Sets "EinzelNetto", it.GetN("NettoVK")
+    d.Sets "UStSatz", it.GetN("UStSatz")
+    d.Sets "SelbstkostenEinheit", it.GetN("Selbstkosten")
+    d.Sets "Hinweis", it.Gets("Beschreibung")
     modDB.Insert "tblPositionen", d
     modAudit.LogEvent "POSITION_NEU", "Vorgang", vid, it.Gets("Bezeichnung") & " x " & menge
     AddPosition = hinweis
@@ -165,19 +165,19 @@ Public Sub SetIndividuellePosition(ByVal vid As String, ByVal kategorie As Strin
         Exit Sub
     End If
     Set d = New clsDict
-    d.Put "VorgangID", vid
-    d.Put "LeistungID", 0
-    d.Put "Kategorie", kategorie
-    d.Put "Bezeichnung", bezeichnung
-    d.Put "Menge", menge
-    d.Put "Einheit", einheit
-    d.Put "EinzelNetto", netto
-    d.Put "UStSatz", ust
-    d.Put "SelbstkostenEinheit", kosten
+    d.Sets "VorgangID", vid
+    d.Sets "LeistungID", 0
+    d.Sets "Kategorie", kategorie
+    d.Sets "Bezeichnung", bezeichnung
+    d.Sets "Menge", menge
+    d.Sets "Einheit", einheit
+    d.Sets "EinzelNetto", netto
+    d.Sets "UStSatz", ust
+    d.Sets "SelbstkostenEinheit", kosten
     If ziel > 0 Then
         modDB.WriteRow "tblPositionen", ziel, d
     Else
-        d.Put "ID", modDB.NextId("tblPositionen")
+        d.Sets "ID", modDB.NextId("tblPositionen")
         modDB.Insert "tblPositionen", d
     End If
     modAudit.LogEvent "POSITION_INDIVIDUELL", "Vorgang", vid, bezeichnung & " " & modUtil.FmtEuro(netto)
@@ -247,20 +247,20 @@ Public Function Totals(ByVal vid As String) As clsDict
         End If
         cnt = cnt + 1
     Next rr
-    t.Put "Netto", modUtil.Round2(sN)
-    t.Put "USt", modUtil.Round2(sU)
-    t.Put "Brutto", modUtil.Round2(sN + sU)
-    t.Put "NettoFB", modUtil.Round2(sFB)
-    t.Put "BruttoFB", modUtil.Round2(sFBb)
-    t.Put "NettoRaum", modUtil.Round2(sRaum)
-    t.Put "BruttoRaum", modUtil.Round2(sRaumB)
-    t.Put "NettoSonder", modUtil.Round2(sSonder)
-    t.Put "NettoVerlaengerung", modUtil.Round2(sVerl)
-    t.Put "Kosten", modUtil.Round2(sK)
-    t.Put "KostenFB", modUtil.Round2(sKFB)
-    t.Put "PauschalePPNetto", modUtil.Round2(ppN)
-    t.Put "PauschalePPBrutto", ppB
-    t.Put "Anzahl", cnt
+    t.Sets "Netto", modUtil.Round2(sN)
+    t.Sets "USt", modUtil.Round2(sU)
+    t.Sets "Brutto", modUtil.Round2(sN + sU)
+    t.Sets "NettoFB", modUtil.Round2(sFB)
+    t.Sets "BruttoFB", modUtil.Round2(sFBb)
+    t.Sets "NettoRaum", modUtil.Round2(sRaum)
+    t.Sets "BruttoRaum", modUtil.Round2(sRaumB)
+    t.Sets "NettoSonder", modUtil.Round2(sSonder)
+    t.Sets "NettoVerlaengerung", modUtil.Round2(sVerl)
+    t.Sets "Kosten", modUtil.Round2(sK)
+    t.Sets "KostenFB", modUtil.Round2(sKFB)
+    t.Sets "PauschalePPNetto", modUtil.Round2(ppN)
+    t.Sets "PauschalePPBrutto", ppB
+    t.Sets "Anzahl", cnt
     Set Totals = t
 End Function
 

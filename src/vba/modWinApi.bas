@@ -6,6 +6,22 @@ Option Explicit
 ' UNGETESTET in der Entwicklungsumgebung (kein Windows verfuegbar) - siehe Testprotokoll.
 
 #If VBA7 Then
+    Private Type CREDENTIALW
+        Flags As Long
+        CredType As Long
+        TargetName As LongPtr
+        Comment As LongPtr
+        LastWrittenLo As Long
+        LastWrittenHi As Long
+        CredentialBlobSize As Long
+        CredentialBlob As LongPtr
+        Persist As Long
+        AttributeCount As Long
+        Attributes As LongPtr
+        TargetAlias As LongPtr
+        UserName As LongPtr
+    End Type
+
     Private Declare PtrSafe Function FindWindowA Lib "user32" (ByVal lpClassName As String, ByVal lpWindowName As String) As LongPtr
     Private Declare PtrSafe Function FindWindowExA Lib "user32" (ByVal hWndParent As LongPtr, ByVal hWndChildAfter As LongPtr, ByVal lpszClass As String, ByVal lpszWindow As String) As LongPtr
     Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hWnd As LongPtr) As LongPtr
@@ -22,22 +38,6 @@ Option Explicit
     Private Declare PtrSafe Sub CredFree Lib "advapi32" (ByVal Buffer As LongPtr)
     Private Declare PtrSafe Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (ByRef Destination As Any, ByVal Source As LongPtr, ByVal Length As LongPtr)
     Private Declare PtrSafe Function ShellExecuteA Lib "shell32" (ByVal hWnd As LongPtr, ByVal lpOperation As String, ByVal lpFile As String, ByVal lpParameters As String, ByVal lpDirectory As String, ByVal nShowCmd As Long) As LongPtr
-
-    Private Type CREDENTIALW
-        Flags As Long
-        CredType As Long
-        TargetName As LongPtr
-        Comment As LongPtr
-        LastWrittenLo As Long
-        LastWrittenHi As Long
-        CredentialBlobSize As Long
-        CredentialBlob As LongPtr
-        Persist As Long
-        AttributeCount As Long
-        Attributes As LongPtr
-        TargetAlias As LongPtr
-        UserName As LongPtr
-    End Type
 
     Private mHwnd As LongPtr
     Private mDC As LongPtr

@@ -28,22 +28,22 @@ Public Sub SaveSignature(ByVal cid As Long, ByVal rolle As String, ByVal name As
     zeit = modUtil.IsoStamp(Now)
     Set d = New clsDict
     sigId = modDB.NextId("tblSignaturen")
-    d.Put "ID", sigId
-    d.Put "VertragID", cid
-    d.Put "Rolle", rolle
-    d.Put "Name", name
-    d.Put "Zeit", zeit
-    d.Put "Breite", breite
-    d.Put "Hoehe", hoehe
-    d.Put "Benutzer", modSecurity.UserName
+    d.Sets "ID", sigId
+    d.Sets "VertragID", cid
+    d.Sets "Rolle", rolle
+    d.Sets "Name", name
+    d.Sets "Zeit", zeit
+    d.Sets "Breite", breite
+    d.Sets "Hoehe", hoehe
+    d.Sets "Benutzer", modSecurity.UserName
     modDB.Insert "tblSignaturen", d
     For Each s In strokes
         nr = nr + 1
         Set x = New clsDict
-        x.Put "ID", modDB.NextId("tblSigStriche")
-        x.Put "SignaturID", sigId
-        x.Put "Nr", nr
-        x.Put "Punkte", CStr(s)
+        x.Sets "ID", modDB.NextId("tblSigStriche")
+        x.Sets "SignaturID", sigId
+        x.Sets "Nr", nr
+        x.Sets "Punkte", CStr(s)
         modDB.Insert "tblSigStriche", x
     Next s
     If rolle = "KUNDE" Then

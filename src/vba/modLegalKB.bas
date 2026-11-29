@@ -119,14 +119,14 @@ Public Function ImportCsv(ByVal pfad As String) As Long
                 For i = LBound(kopf) To UBound(kopf)
                     If i <= UBound(p) Then
                         If modUtil.InList(Trim$(kopf(i)), "ID|Gesetz|Paragraf|Absatz|Rechtsgebiet|Kurzinhalt|Anwendungsbereich|Quelle|Rechtsprechung") Then
-                            d.Put Trim$(kopf(i)), Trim$(p(i))
+                            d.Sets Trim$(kopf(i)), Trim$(p(i))
                         End If
                     End If
                 Next i
                 If Len(d.Gets("ID")) > 0 And Len(d.Gets("Quelle")) > 0 Then
-                    d.Put "Verifiziert", ST_UNVERIFIZIERT
-                    d.Put "Stand", ""
-                    d.Put "GeprueftVon", ""
+                    d.Sets "Verifiziert", ST_UNVERIFIZIERT
+                    d.Sets "Stand", ""
+                    d.Sets "GeprueftVon", ""
                     r = modDB.FindRow("tblRecht", "ID", d.Gets("ID"))
                     If r > 0 Then
                         modDB.WriteRow "tblRecht", r, d

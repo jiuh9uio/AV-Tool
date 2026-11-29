@@ -11,15 +11,15 @@ Public Sub LogEvent(ByVal aktion As String, ByVal objekt As String, ByVal objekt
     zeit = modUtil.IsoStamp(Now)
     If Len(details) > 2000 Then details = Left$(details, 2000) & " [...]"
     Set d = New clsDict
-    d.Put "ID", id
-    d.Put "Zeit", zeit
-    d.Put "Benutzer", modSecurity.UserName
-    d.Put "Aktion", aktion
-    d.Put "Objekt", objekt
-    d.Put "ObjektID", objektId
-    d.Put "Details", details
-    d.Put "VorHash", vor
-    d.Put "Hash", EntryHash(vor, id, zeit, modSecurity.UserName, aktion, objekt, objektId, details)
+    d.Sets "ID", id
+    d.Sets "Zeit", zeit
+    d.Sets "Benutzer", modSecurity.UserName
+    d.Sets "Aktion", aktion
+    d.Sets "Objekt", objekt
+    d.Sets "ObjektID", objektId
+    d.Sets "Details", details
+    d.Sets "VorHash", vor
+    d.Sets "Hash", EntryHash(vor, id, zeit, modSecurity.UserName, aktion, objekt, objektId, details)
     modDB.Insert "tblAudit", d
 End Sub
 

@@ -128,48 +128,48 @@ Public Function Calculate(ByVal vid As String) As clsDict
     If kap > 0 And personen > kap Then warn = warn & "Personenzahl (" & personen & ") übersteigt die Raumkapazität (" & kap & "). "
     If kap > 0 And personen > 0 And personen < kap * 0.4 And v.GetN("Exklusiv") = 0 Then warn = warn & "Raum nur zu " & modUtil.FmtPct(personen / kap * 100) & " ausgelastet - kleineren Raum prüfen. "
 
-    c.Put "Umsatz", modUtil.Round2(umsatz)
-    c.Put "UmsatzFB", t.GetN("NettoFB")
-    c.Put "UmsatzRaum", t.GetN("NettoRaum")
-    c.Put "Wareneinsatz", modUtil.Round2(kosten)
-    c.Put "ServiceKraefte", nService
-    c.Put "KuechenKraefte", nKueche
-    c.Put "Personalkosten", modUtil.Round2(personal)
-    c.Put "Reinigung", modUtil.Round2(reinigung)
-    c.Put "Energie", modUtil.Round2(energie)
-    c.Put "Sonderoeffnung", modUtil.Round2(sonder)
-    c.Put "SonderStunden", SonderStunden(v.Gets("Beginn"), v.Gets("Ende"))
-    c.Put "Alternativumsatz", modUtil.Round2(altUmsatz)
-    c.Put "Opportunitaet", modUtil.Round2(opp)
-    c.Put "Saisonfaktor", saison
-    c.Put "Stornorisiko", modUtil.Round2(risiko)
-    c.Put "DB1", modUtil.Round2(db1)
-    c.Put "DB2", modUtil.Round2(db2)
-    c.Put "DB3", modUtil.Round2(db3)
+    c.Sets "Umsatz", modUtil.Round2(umsatz)
+    c.Sets "UmsatzFB", t.GetN("NettoFB")
+    c.Sets "UmsatzRaum", t.GetN("NettoRaum")
+    c.Sets "Wareneinsatz", modUtil.Round2(kosten)
+    c.Sets "ServiceKraefte", nService
+    c.Sets "KuechenKraefte", nKueche
+    c.Sets "Personalkosten", modUtil.Round2(personal)
+    c.Sets "Reinigung", modUtil.Round2(reinigung)
+    c.Sets "Energie", modUtil.Round2(energie)
+    c.Sets "Sonderoeffnung", modUtil.Round2(sonder)
+    c.Sets "SonderStunden", SonderStunden(v.Gets("Beginn"), v.Gets("Ende"))
+    c.Sets "Alternativumsatz", modUtil.Round2(altUmsatz)
+    c.Sets "Opportunitaet", modUtil.Round2(opp)
+    c.Sets "Saisonfaktor", saison
+    c.Sets "Stornorisiko", modUtil.Round2(risiko)
+    c.Sets "DB1", modUtil.Round2(db1)
+    c.Sets "DB2", modUtil.Round2(db2)
+    c.Sets "DB3", modUtil.Round2(db3)
     If umsatz > 0 Then
-        c.Put "DBQuote", modUtil.Round2(db3 / umsatz * 100)
+        c.Sets "DBQuote", modUtil.Round2(db3 / umsatz * 100)
     Else
-        c.Put "DBQuote", 0
+        c.Sets "DBQuote", 0
     End If
-    c.Put "ZielQuote", q * 100
-    c.Put "Dauer", dauer
-    c.Put "Belegung", beleg
-    c.Put "Personen", personen
-    c.Put "MindestPersonen", mp
-    c.Put "Fixkosten", modUtil.Round2(personal + reinigung + energie + sonder + opp + risiko)
-    c.Put "PreisuntergrenzeKurz", modUtil.Round2(kosten + personal + reinigung + energie + sonder)
-    c.Put "PreisuntergrenzeLang", modUtil.Round2(kosten + personal + reinigung + energie + sonder + opp + risiko)
-    If q < 1 Then c.Put "Fehlbetrag", modUtil.Round2(IIf((q * umsatz - db3) > 0, (q * umsatz - db3) / (1 - q), 0))
+    c.Sets "ZielQuote", q * 100
+    c.Sets "Dauer", dauer
+    c.Sets "Belegung", beleg
+    c.Sets "Personen", personen
+    c.Sets "MindestPersonen", mp
+    c.Sets "Fixkosten", modUtil.Round2(personal + reinigung + energie + sonder + opp + risiko)
+    c.Sets "PreisuntergrenzeKurz", modUtil.Round2(kosten + personal + reinigung + energie + sonder)
+    c.Sets "PreisuntergrenzeLang", modUtil.Round2(kosten + personal + reinigung + energie + sonder + opp + risiko)
+    If q < 1 Then c.Sets "Fehlbetrag", modUtil.Round2(IIf((q * umsatz - db3) > 0, (q * umsatz - db3) / (1 - q), 0))
     If umsatz <= 0 Then
-        c.Put "Bewertung", "OFFEN"
+        c.Sets "Bewertung", "OFFEN"
     ElseIf db3 / umsatz >= q - 0.00001 Then
-        c.Put "Bewertung", "RENTABEL"
+        c.Sets "Bewertung", "RENTABEL"
     ElseIf db3 >= 0 Then
-        c.Put "Bewertung", "GRENZWERTIG"
+        c.Sets "Bewertung", "GRENZWERTIG"
     Else
-        c.Put "Bewertung", "UNRENTABEL"
+        c.Sets "Bewertung", "UNRENTABEL"
     End If
-    c.Put "Warnung", Trim$(warn)
+    c.Sets "Warnung", Trim$(warn)
     Set Calculate = c
 End Function
 
@@ -178,20 +178,20 @@ Private Function Vorschlag(ByVal modell As Long, ByVal titel As String, ByVal mi
                            ByVal text As String, Optional ByVal machbar As Boolean = True) As clsDict
     Dim d As clsDict
     Set d = New clsDict
-    d.Put "Modell", modell
-    d.Put "Titel", titel
-    d.Put "Raummiete", modUtil.Round2(miete)
-    d.Put "Mindestumsatz", modUtil.Round2(mindest)
-    d.Put "PauschalePP", modUtil.Round2(pp)
-    d.Put "Anrechnung", anrechnung
-    d.Put "DB", modUtil.Round2(db)
+    d.Sets "Modell", modell
+    d.Sets "Titel", titel
+    d.Sets "Raummiete", modUtil.Round2(miete)
+    d.Sets "Mindestumsatz", modUtil.Round2(mindest)
+    d.Sets "PauschalePP", modUtil.Round2(pp)
+    d.Sets "Anrechnung", anrechnung
+    d.Sets "DB", modUtil.Round2(db)
     If umsatz > 0 Then
-        d.Put "DBQuote", modUtil.Round2(db / umsatz * 100)
+        d.Sets "DBQuote", modUtil.Round2(db / umsatz * 100)
     Else
-        d.Put "DBQuote", 0
+        d.Sets "DBQuote", 0
     End If
-    d.Put "Begruendung", text
-    d.Put "Machbar", IIf(machbar, 1, 0)
+    d.Sets "Begruendung", text
+    d.Sets "Machbar", IIf(machbar, 1, 0)
     Set Vorschlag = d
 End Function
 
@@ -314,22 +314,22 @@ Public Function Empfehlungen(ByVal vid As String) As clsDict
     End If
     If k.Gets("Typ") = "B2C" And anz > modDB.CfgN("POL_ANZAHLUNG_MAX_B2C") Then anz = modDB.CfgN("POL_ANZAHLUNG_MAX_B2C")
     If anz > 80 Then anz = 80
-    e.Put "AnzahlungProzent", anz
-    e.Put "AnzahlungText", "Empfohlene Anzahlung " & modUtil.FmtPct(anz) & " (" & modUtil.FmtEuro(modUtil.Round2(brutto * anz / 100)) & _
+    e.Sets "AnzahlungProzent", anz
+    e.Sets "AnzahlungText", "Empfohlene Anzahlung " & modUtil.FmtPct(anz) & " (" & modUtil.FmtEuro(modUtil.Round2(brutto * anz / 100)) & _
           "): sichert Wareneinsatz und entgangenes Alternativgeschäft ab; bei Verbrauchern auf " & modUtil.FmtPct(modDB.CfgN("POL_ANZAHLUNG_MAX_B2C")) & " begrenzt."
     If q < 1 And c.GetN("Belegung") > 0 Then
         verl = modUtil.RoundUp((c.GetN("ServiceKraefte") * modDB.CfgN("KALK_LOHN_SERVICE") + modDB.CfgN("KALK_ENERGIE_STUNDE") + _
                modDB.CfgN("KALK_SONDEROEFFNUNG_KOSTEN_STD") + c.GetN("Opportunitaet") / c.GetN("Belegung")) / (1 - q), 10)
         pers = modUtil.RoundUp(modDB.CfgN("KALK_LOHN_SERVICE") / (1 - q), 1)
     End If
-    e.Put "Verlaengerungsstunde", verl
-    e.Put "VerlaengerungText", "Verlängerungsgebühr je angefangene Stunde mindestens " & modUtil.FmtEuro(verl) & " netto (Personal " & _
+    e.Sets "Verlaengerungsstunde", verl
+    e.Sets "VerlaengerungText", "Verlängerungsgebühr je angefangene Stunde mindestens " & modUtil.FmtEuro(verl) & " netto (Personal " & _
           c.GetN("ServiceKraefte") & " Kräfte, Energie, Betrieb außerhalb der Öffnungszeit, anteiliges Alternativgeschäft, Ziel-Deckungsbeitrag)."
-    e.Put "PersonalStunde", pers
-    e.Put "PersonalText", "Personalpauschale je zusätzlicher Servicekraft und Stunde mindestens " & modUtil.FmtEuro(pers) & " netto."
-    e.Put "PreisuntergrenzeKurz", c.GetN("PreisuntergrenzeKurz")
-    e.Put "PreisuntergrenzeLang", c.GetN("PreisuntergrenzeLang")
-    e.Put "UntergrenzeText", "Preisuntergrenze kurzfristig (variable Kosten) " & modUtil.FmtEuro(c.GetN("PreisuntergrenzeKurz")) & _
+    e.Sets "PersonalStunde", pers
+    e.Sets "PersonalText", "Personalpauschale je zusätzlicher Servicekraft und Stunde mindestens " & modUtil.FmtEuro(pers) & " netto."
+    e.Sets "PreisuntergrenzeKurz", c.GetN("PreisuntergrenzeKurz")
+    e.Sets "PreisuntergrenzeLang", c.GetN("PreisuntergrenzeLang")
+    e.Sets "UntergrenzeText", "Preisuntergrenze kurzfristig (variable Kosten) " & modUtil.FmtEuro(c.GetN("PreisuntergrenzeKurz")) & _
           " netto; langfristig (inkl. Alternativgeschäft und Risiko) " & modUtil.FmtEuro(c.GetN("PreisuntergrenzeLang")) & " netto."
     Set Empfehlungen = e
 End Function
@@ -355,9 +355,9 @@ Public Sub ApplySuggestion(ByVal vid As String, ByVal s As clsDict)
         modCatalog.SetIndividuellePosition vid, "Veranstaltungspauschalen", "Veranstaltungspauschale je Person", s.GetN("PauschalePP"), _
             modDB.CfgN("KALK_UST_STANDARD"), IIf(v.GetN("MindestPersonen") > 0, v.GetN("MindestPersonen"), v.GetN("Personen")), "Person"
     End If
-    v.Put "Mindestumsatz", s.GetN("Mindestumsatz")
-    v.Put "Anrechnung", s.GetN("Anrechnung")
-    v.Put "Abrechnungsmodell", s.GetN("Modell")
+    v.Sets "Mindestumsatz", s.GetN("Mindestumsatz")
+    v.Sets "Anrechnung", s.GetN("Anrechnung")
+    v.Sets "Abrechnungsmodell", s.GetN("Modell")
     modAgreement.SaveVorgang v
     modAudit.LogEvent "KALKULATION_UEBERNOMMEN", "Vorgang", vid, "Modell " & s.GetN("Modell") & ": " & s.Gets("Titel")
 End Sub

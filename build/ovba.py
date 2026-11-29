@@ -162,7 +162,7 @@ def build_vba_project(modules, project_name="VBAProject"):
 
     # ---- dir-Stream
     d = bytearray()
-    d += _rec(0x0001, struct.pack("<I", 3))            # SYSKIND Win64
+    d += _rec(0x0001, struct.pack("<I", 1))            # SYSKIND Win32 (ohne P-Code plattformneutral; Excel kompiliert neu)
     d += _rec(0x0002, struct.pack("<I", 0x0409))       # LCID
     d += _rec(0x0014, struct.pack("<I", 0x0409))       # LCIDINVOKE
     d += _rec(0x0003, struct.pack("<H", 1252))         # CODEPAGE

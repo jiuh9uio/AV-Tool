@@ -78,9 +78,14 @@ Public Sub AutoBackupIfDue()
     End If
 End Sub
 
-' Zwischenspeicherung nach abgeschlossenen Arbeitsschritten.
-Public Sub AutoSave()
+' Automatische Zwischenspeicherung: sofort (sofort = True) oder hoechstens alle drei Minuten.
+Public Sub AutoSave(Optional ByVal sofort As Boolean = False)
+    Static letzte As Double
     On Error Resume Next
+    If Not sofort Then
+        If letzte > 0 And (Now - letzte) * 1440 < 3 Then Exit Sub
+    End If
     If Not ThisWorkbook.ReadOnly Then ThisWorkbook.Save
+    letzte = Now
     On Error GoTo 0
 End Sub

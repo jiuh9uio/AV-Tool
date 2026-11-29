@@ -24,11 +24,11 @@ Private Sub Ok(ByVal bedingung As Boolean, ByVal name As String, Optional ByVal 
 End Sub
 
 Private Sub Eq(ByVal ist As Variant, ByVal soll As Variant, ByVal name As String)
-    Ok (CStr(ist) = CStr(soll)), name, "ist=" & CStr(ist) & " soll=" & CStr(soll)
+    Ok CStr(ist) = CStr(soll), name, "ist=" & CStr(ist) & " soll=" & CStr(soll)
 End Sub
 
 Private Sub Near(ByVal ist As Double, ByVal soll As Double, ByVal name As String)
-    Ok (Abs(ist - soll) < 0.011), name, "ist=" & CStr(ist) & " soll=" & CStr(soll)
+    Ok Abs(ist - soll) < 0.011, name, "ist=" & CStr(ist) & " soll=" & CStr(soll)
 End Sub
 
 Private Function Raises(ByVal code As String, ByVal a As Variant, Optional ByVal b As Variant) As Boolean
@@ -52,16 +52,16 @@ End Function
 Private Function MakeKunde(ByVal typ As String, ByVal kaufmann As Long) As Long
     Dim d As clsDict
     Set d = New clsDict
-    d.Put "Typ", typ
-    d.Put "Kaufmann", kaufmann
+    d.Sets "Typ", typ
+    d.Sets "Kaufmann", kaufmann
     If typ = "B2C" Then
-        d.Put "Anrede", "Frau": d.Put "Vorname", "Erika": d.Put "Nachname", "Mustermann"
+        d.Sets "Anrede", "Frau": d.Sets "Vorname", "Erika": d.Sets "Nachname", "Mustermann"
     Else
-        d.Put "Firma", "Beispiel Maschinenbau GmbH": d.Put "Vertreter", "Geschäftsführer Max Beispiel"
-        d.Put "Anrede", "Herr": d.Put "Vorname", "Max": d.Put "Nachname", "Beispiel"
+        d.Sets "Firma", "Beispiel Maschinenbau GmbH": d.Sets "Vertreter", "Geschäftsführer Max Beispiel"
+        d.Sets "Anrede", "Herr": d.Sets "Vorname", "Max": d.Sets "Nachname", "Beispiel"
     End If
-    d.Put "Strasse", "Hauptstraße 1": d.Put "PLZ", "01067": d.Put "Ort", "Dresden"
-    d.Put "Email", "kunde@example.org"
+    d.Sets "Strasse", "Hauptstraße 1": d.Sets "PLZ", "01067": d.Sets "Ort", "Dresden"
+    d.Sets "Email", "kunde@example.org"
     MakeKunde = modAgreement.NewKunde(d)
 End Function
 
@@ -69,11 +69,11 @@ Private Function MakeVorgang(ByVal kid As Long, ByVal art As String, ByVal perso
     Dim vid As String, v As clsDict
     vid = modAgreement.NewVorgang(kid, art)
     Set v = modAgreement.GetVorgang(vid)
-    v.Put "Datum", Date + tageVoraus
-    v.Put "Beginn", "17:00": v.Put "Ende", "23:00"
-    v.Put "Personen", personen: v.Put "MindestPersonen", personen - 10
-    v.Put "RaumID", 2
-    v.Put "AnzahlungProzent", 30: v.Put "AnzahlungFaellig", Date + 14
+    v.Sets "Datum", Date + tageVoraus
+    v.Sets "Beginn", "17:00": v.Sets "Ende", "23:00"
+    v.Sets "Personen", personen: v.Sets "MindestPersonen", personen - 10
+    v.Sets "RaumID", 2
+    v.Sets "AnzahlungProzent", 30: v.Sets "AnzahlungFaellig", Date + 14
     modAgreement.SaveVorgang v
     MakeVorgang = vid
 End Function
@@ -294,13 +294,13 @@ Private Sub TestKalkulation()
     ' Saison/Wochentag
     Near modPricing.SonderStunden("20:00", "02:00"), 3, "Sonderöffnungsstunden (Öffnung bis 23 Uhr)"
     Set v = modAgreement.GetVorgang(vid)
-    v.Put "Ende", "02:00"
+    v.Sets "Ende", "02:00"
     modAgreement.SaveVorgang v
     Ok InStr(modPolicy.AsText(vid), "Sonderöffnungszeiten") > 0, "Richtlinie: Zuschlag Sonderöffnung fehlt"
-    v.Put "Ende", "23:00": v.Put "Exklusiv", 1
+    v.Sets "Ende", "23:00": v.Sets "Exklusiv", 1
     modAgreement.SaveVorgang v
     Ok InStr(modPolicy.AsText(vid), "Exklusive Raumnutzung") > 0, "Richtlinie: Mindestumsatz bei Exklusivnutzung"
-    v.Put "Exklusiv", 0: v.Put "RabattProzent", 10
+    v.Sets "Exklusiv", 0: v.Sets "RabattProzent", 10
     modAgreement.SaveVorgang v
     Ok InStr(modPolicy.AsText(vid), "Genehmigung") > 0, "Richtlinie: Rabatt genehmigungspflichtig"
     Near modCatalog.Totals(vid).GetN("NettoFB"), 918, "Rabatt in Summen berücksichtigt"
@@ -361,7 +361,7 @@ Private Sub TestJuristisch()
     modSecurity.UserRole = "ADMIN"
     ' ---- Individualvereinbarung
     Set v = modAgreement.GetVorgang(vid)
-    v.Put "Nebenabsprachen", "Der Auftraggeber darf eine eigene Hochzeitstorte mitbringen."
+    v.Sets "Nebenabsprachen", "Der Auftraggeber darf eine eigene Hochzeitstorte mitbringen."
     modAgreement.SaveVorgang v
     cid = modContract.CreateDraft(vid)
     modLegalCheck.Run cid
@@ -370,7 +370,7 @@ Private Sub TestJuristisch()
     modLegalCheck.Run cid
     Eq FindingFor(cid, CLng(modDB.GetN("tblVertragsklauseln", ClauseRowOf(cid, "NEBENABSPRACHEN"), "Nr")), "Aushandlung ist in der Vorgangsakte dokumentiert"), "GELB", "J24 Individualvereinbarung mit Dokumentation = GELB (Beweislast bleibt)"
     ' ---- Widersprueche und Verbraucherschutz
-    v.Put "MindestPersonen", 60: v.Put "Abschlussort", "AUSSERHALB"
+    v.Sets "MindestPersonen", 60: v.Sets "Abschlussort", "AUSSERHALB"
     modAgreement.SaveVorgang v
     cid = modContract.CreateDraft(vid)
     modLegalCheck.Run cid
@@ -412,7 +412,7 @@ Private Sub TestNachtrag()
     alt = modContract.ContractText(cid)
     Ok Raises("DRAFT", vid), "Ohne Änderung kein Nachtrag möglich"
     Set v = modAgreement.GetVorgang(vid)
-    v.Put "Personen", 75: v.Put "MindestPersonen", 65
+    v.Sets "Personen", 75: v.Sets "MindestPersonen", 65
     Eq modAgreement.SaveVorgang(v).Count, 2, "Änderung vertragsrelevanter Felder wird erkannt"
     modCatalog.SyncPersonen vid, 75
     Ok InStr(modContract.ChangeImpactText(vid), "Leistungsverzeichnis") > 0, "Betroffene Vertragsbestandteile werden benannt"
@@ -432,8 +432,8 @@ Private Sub TestSonstiges()
     Dim kid As Long, vid As String, id As Long, d As clsDict, w As String, n As Long, txt As String
     Sec "Katalog, Versandwarteschlange, Stornierung, Dashboard, Löschkonzept"
     Set d = New clsDict
-    d.Put "Kategorie", "Speisen": d.Put "Bezeichnung", "Testleistung Flying Buffet": d.Put "NettoVK", 20: d.Put "Selbstkosten", 15
-    d.Put "UStSatz", 7: d.Put "Einheit", "Person": d.Put "Mindestmarge", 50
+    d.Sets "Kategorie", "Speisen": d.Sets "Bezeichnung", "Testleistung Flying Buffet": d.Sets "NettoVK", 20: d.Sets "Selbstkosten", 15
+    d.Sets "UStSatz", 7: d.Sets "Einheit", "Person": d.Sets "Mindestmarge", 50
     w = modCatalog.SaveItem(d)
     Ok InStr(w, "Mindestmarge") > 0, "Katalog frei erweiterbar; Mindestmarge wird geprüft"
     Near modDB.GetN("tblKatalog", modDB.FindRow("tblKatalog", "Bezeichnung", "Testleistung Flying Buffet"), "BruttoVK"), 21.4, "Bruttopreis automatisch berechnet"

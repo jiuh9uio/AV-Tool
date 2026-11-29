@@ -25,6 +25,10 @@ End Sub
 ' Legt die Ordnerstruktur an (idempotent).
 Public Sub EnsureFolders()
     Dim b As Variant
+    If LCase$(Left$(BasePath(), 4)) = "http" Then
+        Err.Raise modUtil.ERR_BASE + 901, "modDocument", "Die Excel-Datei liegt in einem Cloud-Ordner (" & ThisWorkbook.Path & "). " & _
+            "Bitte die Datei in einen lokalen Ordner legen oder unter Einstellungen > Pfade einen lokalen Basisordner (PFAD_BASIS) eintragen."
+    End If
     MkDirSafe BasePath()
     For Each b In Split(BEREICHE, "|")
         MkDirSafe BasePath() & Application.PathSeparator & CStr(b)
@@ -64,6 +68,7 @@ Public Function ListFiles(ByVal vid As String, Optional ByVal suche As String = 
 End Function
 
 Public Sub OpenFile(ByVal pfad As String)
+    If Len(pfad) = 0 Then Err.Raise modUtil.ERR_BASE + 900, "modDocument", "Es ist keine Datei hinterlegt."
     If Len(Dir$(pfad)) = 0 Then Err.Raise modUtil.ERR_BASE + 900, "modDocument", "Datei nicht gefunden: " & pfad
     ThisWorkbook.FollowHyperlink pfad
 End Sub
@@ -111,15 +116,17 @@ Private Sub PrepareSheet(ByVal ws As Object)
     Next i
     ws.Cells.Font.Name = "Calibri"
     ws.Cells.Font.Size = 10
-    ws.Columns(1).ColumnWidth = 47
+    ws.Columns(1).ColumnWidth = 44
     ws.Columns(2).ColumnWidth = 8
     ws.Columns(3).ColumnWidth = 9
     ws.Columns(4).ColumnWidth = 14
     ws.Columns(5).ColumnWidth = 14
-    ws.Columns(C_MESS).ColumnWidth = 96
-    ws.Columns(C_MESS_A).ColumnWidth = 47
+    ws.Columns(C_MESS).ColumnWidth = 86       ' etwas schmaler als A..E zusammen -> Zeilenhoehe eher grosszuegig
+    ws.Columns(C_MESS_A).ColumnWidth = 42
     ws.Rows(1).Hidden = False
+    On Error Resume Next
     ws.ResetAllPageBreaks
+    On Error GoTo 0
 End Sub
 
 Private Sub SetupPage(ByVal ws As Object, ByVal lastRow As Long, ByVal fuss As String, ByVal kopf As String)
@@ -221,7 +228,9 @@ Public Sub RenderContract(ByVal cid As Long, ByVal final As Boolean)
     sigRow = r
     ws.Rows(r).RowHeight = 62
     ws.Range(ws.Cells(r, 1), ws.Cells(r, 1)).Borders(9).LineStyle = 1
+    ws.Range(ws.Cells(r, 1), ws.Cells(r, 1)).Borders(9).Weight = 2
     ws.Range(ws.Cells(r, 3), ws.Cells(r, C_LAST)).Borders(9).LineStyle = 1
+    ws.Range(ws.Cells(r, 3), ws.Cells(r, C_LAST)).Borders(9).Weight = 2
     r = r + 1
     ws.Cells(r, 1).Value = "Auftraggeber: " & c.Gets("SigKundeName")
     ws.Cells(r, 3).Value = "Auftragnehmer: " & c.Gets("SigFirmaName")

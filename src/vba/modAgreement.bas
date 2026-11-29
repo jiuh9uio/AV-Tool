@@ -4,10 +4,10 @@ Option Explicit
 Public Const RELEVANT_FELDER As String = "Veranstaltungsart|Vertragstyp|Datum|Beginn|Ende|Personen|MindestPersonen|RaumID|Exklusiv|Serviceform|AufbauAb|AbbauBis|Sonderwuensche|Nebenabsprachen|ZahlungszielTage|AnzahlungProzent|AnzahlungFaellig|Mindestumsatz|Anrechnung|RabattProzent|Sonderoeffnung|Fremddienstleister|EigeneSpeisen|Musik|Abschlussort|RechnungName|RechnungStrasse|RechnungPLZ|RechnungOrt"
 
 Public Function NewKunde(ByVal d As clsDict) As Long
-    If Len(d.Gets("Typ")) = 0 Then d.Put "Typ", "B2C"
-    d.Put "ID", modDB.NextId("tblKunden")
-    d.Put "AngelegtAm", Date
-    d.Put "LetzteAktivitaet", Date
+    If Len(d.Gets("Typ")) = 0 Then d.Sets "Typ", "B2C"
+    d.Sets "ID", modDB.NextId("tblKunden")
+    d.Sets "AngelegtAm", Date
+    d.Sets "LetzteAktivitaet", Date
     modDB.Insert "tblKunden", d
     NewKunde = CLng(d.GetN("ID"))
     modAudit.LogEvent "KUNDE_ANGELEGT", "Kunde", CStr(NewKunde), KundenName(d)
@@ -17,7 +17,7 @@ Public Sub SaveKunde(ByVal d As clsDict)
     Dim r As Long
     r = modDB.FindRow("tblKunden", "ID", d.Gets("ID"))
     If r = 0 Then Err.Raise modUtil.ERR_BASE + 200, "modAgreement", "Kunde nicht gefunden"
-    d.Put "LetzteAktivitaet", Date
+    d.Sets "LetzteAktivitaet", Date
     modDB.WriteRow "tblKunden", r, d
 End Sub
 
@@ -75,18 +75,18 @@ Public Function NewVorgang(ByVal kundeId As Long, Optional ByVal art As String =
     typ = k.Gets("Typ")
     If Len(typ) = 0 Then typ = "B2C"
     Set d = New clsDict
-    d.Put "ID", NextVorgangsNr()
-    d.Put "KundeID", kundeId
-    d.Put "Status", "Absprache"
-    d.Put "Veranstaltungsart", art
-    d.Put "Abschlussort", "GESCHAEFTSRAUM"
-    d.Put "Abrechnungsmodell", 7
-    d.Put "ZahlungszielTage", modDB.CfgN("POL_ZAHLUNGSZIEL_" & typ)
-    d.Put "AnzahlungProzent", 0
-    d.Put "AngebotGueltigBis", Date + CLng(modDB.CfgN("POL_ANGEBOT_GUELTIG_TAGE"))
-    d.Put "AngelegtVon", modSecurity.UserName
-    d.Put "AngelegtAm", Date
-    d.Put "GeaendertAm", Date
+    d.Sets "ID", NextVorgangsNr()
+    d.Sets "KundeID", kundeId
+    d.Sets "Status", "Absprache"
+    d.Sets "Veranstaltungsart", art
+    d.Sets "Abschlussort", "GESCHAEFTSRAUM"
+    d.Sets "Abrechnungsmodell", 7
+    d.Sets "ZahlungszielTage", modDB.CfgN("POL_ZAHLUNGSZIEL_" & typ)
+    d.Sets "AnzahlungProzent", 0
+    d.Sets "AngebotGueltigBis", Date + CLng(modDB.CfgN("POL_ANGEBOT_GUELTIG_TAGE"))
+    d.Sets "AngelegtVon", modSecurity.UserName
+    d.Sets "AngelegtAm", Date
+    d.Sets "GeaendertAm", Date
     ApplyEventDefaults d
     modDB.Insert "tblVorgaenge", d
     NewVorgang = d.Gets("ID")
@@ -99,8 +99,8 @@ Public Sub ApplyEventDefaults(ByVal d As clsDict)
     Dim r As Long
     r = modDB.FindRow("tblEventTypen", "Art", d.Gets("Veranstaltungsart"))
     If r = 0 Then Exit Sub
-    d.Put "Vertragstyp", modDB.GetS("tblEventTypen", r, "Vertragstyp")
-    If Len(d.Gets("Serviceform")) = 0 Then d.Put "Serviceform", modDB.GetS("tblEventTypen", r, "Serviceform")
+    d.Sets "Vertragstyp", modDB.GetS("tblEventTypen", r, "Vertragstyp")
+    If Len(d.Gets("Serviceform")) = 0 Then d.Sets "Serviceform", modDB.GetS("tblEventTypen", r, "Serviceform")
 End Sub
 
 Public Function EventGruppen(ByVal art As String) As String
@@ -146,7 +146,7 @@ Public Function SaveVorgang(ByVal d As clsDict) As Collection
             End If
         End If
     Next k
-    d.Put "GeaendertAm", Date
+    d.Sets "GeaendertAm", Date
     modDB.WriteRow "tblVorgaenge", r, d
     If res.Count > 0 Then
         modAudit.LogEvent "VORGANG_GEAENDERT", "Vorgang", d.Gets("ID"), txt
@@ -170,14 +170,14 @@ Public Function AddJournal(ByVal vid As String, ByVal typ As String, ByVal betre
                            Optional ByVal relevant As Long = 0) As Long
     Dim d As clsDict
     Set d = New clsDict
-    d.Put "ID", modDB.NextId("tblJournal")
-    d.Put "VorgangID", vid
-    d.Put "Zeit", modUtil.IsoStamp(Now)
-    d.Put "Typ", typ
-    d.Put "Betreff", betreff
-    d.Put "Inhalt", inhalt
-    d.Put "Benutzer", modSecurity.UserName
-    d.Put "Vertragsrelevant", relevant
+    d.Sets "ID", modDB.NextId("tblJournal")
+    d.Sets "VorgangID", vid
+    d.Sets "Zeit", modUtil.IsoStamp(Now)
+    d.Sets "Typ", typ
+    d.Sets "Betreff", betreff
+    d.Sets "Inhalt", inhalt
+    d.Sets "Benutzer", modSecurity.UserName
+    d.Sets "Vertragsrelevant", relevant
     modDB.Insert "tblJournal", d
     AddJournal = CLng(d.GetN("ID"))
     If typ <> "System" Then modAudit.LogEvent "JOURNAL", "Vorgang", vid, typ & ": " & betreff
@@ -256,12 +256,12 @@ End Function
 Public Function AddZahlung(ByVal vid As String, ByVal art As String, ByVal betrag As Double, ByVal faellig As Variant) As Long
     Dim d As clsDict
     Set d = New clsDict
-    d.Put "ID", modDB.NextId("tblZahlungen")
-    d.Put "VorgangID", vid
-    d.Put "Art", art
-    d.Put "Betrag", betrag
-    If modUtil.HasDate(faellig) Then d.Put "FaelligAm", modUtil.ToDate(faellig)
-    d.Put "Status", "OFFEN"
+    d.Sets "ID", modDB.NextId("tblZahlungen")
+    d.Sets "VorgangID", vid
+    d.Sets "Art", art
+    d.Sets "Betrag", betrag
+    If modUtil.HasDate(faellig) Then d.Sets "FaelligAm", modUtil.ToDate(faellig)
+    d.Sets "Status", "OFFEN"
     modDB.Insert "tblZahlungen", d
     AddZahlung = CLng(d.GetN("ID"))
     modAudit.LogEvent "ZAHLUNG_ANGEFORDERT", "Vorgang", vid, art & " " & modUtil.FmtEuro(betrag)

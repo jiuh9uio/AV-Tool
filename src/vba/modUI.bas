@@ -35,8 +35,9 @@ Private Sub InitScale()
     On Error Resume Next
     If Application.WindowState <> -4137 Then Application.WindowState = -4137     ' xlMaximized
     On Error GoTo 0
-    mSx = Application.Width / 960
-    mSy = Application.Height / 540
+    ' Nutzflaeche = Fenster abzueglich Titelleiste und Rahmen des Formulars
+    mSx = (Application.Width - 14) / 960
+    mSy = (Application.Height - 34) / 540
     If mSx < 0.7 Then mSx = 0.7
     If mSy < 0.7 Then mSy = 0.7
 End Sub
@@ -64,8 +65,8 @@ Public Function NewForm(ByVal screen As String, ByVal titel As String, Optional 
         f.Width = Application.Width
         f.Height = Application.Height
     Else
-        f.Width = w * mSx
-        f.Height = h * mSy
+        f.Width = w * mSx + 14
+        f.Height = h * mSy + 34
         f.Left = Application.Left + (Application.Width - f.Width) / 2
         f.Top = Application.Top + (Application.Height - f.Height) / 2
     End If
