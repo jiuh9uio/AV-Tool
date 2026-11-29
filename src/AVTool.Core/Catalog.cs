@@ -15,6 +15,8 @@ public static class Catalog
         "Getränkepauschalen", "Servicepersonal", "Küchenpersonal", "Technik", "Reinigung", "Dekoration", "Aufbau und Abbau",
         "Verlängerungsstunden", "Sonderöffnungszeiten", "Fremdleistungen", "Individuelle Zusatzleistungen",
     };
+    /// <summary>Gleichbedeutend mit <see cref="Kategorien"/> (Schreibweise der Vorlage).</summary>
+    public static readonly string[] KATEGORIEN = Kategorien;
     public static readonly string[] Gaenge = { "Vorspeise", "Zwischengang", "Hauptgang", "Dessert", "Buffetbaustein", "Kindergericht" };
     public static readonly string[] MenuGaenge = { "Vorspeise", "Zwischengang", "Hauptgang", "Dessert" };
     public static readonly string[] Kostformen = { "vegetarisch", "vegan" };

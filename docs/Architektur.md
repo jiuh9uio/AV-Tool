@@ -7,31 +7,31 @@ Datenbank, keine laufenden Kosten. Alle Kernfunktionen arbeiten offline; nur der
 
 | Schicht | Technik |
 |---|---|
-| Oberfläche | Qt-Widgets (PySide6): Touch-/Stiftbedienung, Kalender, Unterschriftsfeld, Drag-and-drop |
-| Fachlogik | Python-Module (deterministische Regeln, keine KI) |
+| Oberfläche | WPF (.NET 8, C#): eigenes Design-System, Touch-/Stiftbedienung, Kalender, Tinten-Unterschrift (InkCanvas), Drag-and-drop |
+| Fachlogik | C#-Klassenbibliothek `AVTool.Core` (deterministische Regeln, keine KI) |
 | Datenhaltung | SQLite – eine lokale Datei `AVTool-Daten\avtool.db` (relationale Datenbank, im Programm enthalten) |
-| Dokumente | PDF-Erzeugung über Qt; Ablage im Ordner `AVTool-Daten\Vertragsmanagement\…` |
-| Auslieferung | mit PyInstaller gebautes Programmverzeichnis; Python muss auf dem Tablet nicht installiert sein |
+| Dokumente | PDF-Erzeugung mit PDFsharp/MigraDoc 6.2.4 (MIT-Lizenz, eingebettete Schrift DejaVu Sans); Ablage in `AVTool-Daten\Vertragsmanagement\…` |
+| Auslieferung | eine eigenständige `AVTool.exe` (self-contained, .NET muss nicht installiert sein) |
+| E-Mail | MailKit (SMTP mit SSL/STARTTLS) oder lokal installiertes Outlook |
 
-## Module (`app/avtool/`)
+## Module (`src/AVTool.Core/`, Oberfläche in `src/AVTool.App/`)
 
 | Modul des Auftrags | Datei | Aufgabe |
 |---|---|---|
-| Agreement Engine | `agreement.py` | Kunden, Vorgänge, Vorgangsakte (Journal), Zahlungen, Stornierung, Kennzahlen, Löschkonzept |
-| Catalog Engine | `catalog.py` | Leistungskatalog, Positionen, Kombinations-/Ausschlussregeln, Summen |
-| Pricing Engine | `pricing.py`, `policy.py` | Wirtschaftlichkeitsrechnung, 7 Abrechnungsmodelle, Empfehlungen; Unternehmensrichtlinien |
-| Contract Engine | `contract.py` | Klauselauswahl, Platzhalter, Versionen, Nachträge, Vergleich, Freigabe, Sperre |
-| Legal Knowledge Base | `legalkb.py` | Rechtsdatenbank, Verifizierungsstatus, Veraltung, CSV-Import |
-| Legal Validation Engine | `legalcheck.py` | Regelprüfung je Klausel und auf Vertragsebene, Ampelbewertung |
-| Adversarial Review Engine | `adversarial.py` | Gegenprüfung und Verbesserungsvorschläge |
-| Document Engine | `document.py`, `signature.py`, `mail.py`, `paths.py` | HTML/PDF, Unterschriften, SHA-256, E-Mail-Warteschlange, Ordnerstruktur |
-| Audit Engine | `audit.py` | Änderungsprotokoll mit Hash-Verkettung |
-| Querschnitt | `db.py`, `security.py`, `backup.py`, `util.py` | Datenzugriff, Rollen/PIN/Kundenmodus, Sicherung |
-| Oberfläche | `ui/main_window.py`, `ui/vorgang.py`, `ui/stamm.py`, `ui/widgets.py`, `ui/style.py` | Fenster und Dialoge – rufen nur die Engines auf |
+| Agreement Engine | `Agreement.cs` | Kunden, Vorgänge, Vorgangsakte (Journal), Zahlungen, Stornierung, Kennzahlen, Löschkonzept |
+| Catalog Engine | `Catalog.cs` | Leistungskatalog, Positionen, Kombinations-/Ausschlussregeln, Summen |
+| Pricing Engine | `Pricing.cs`, `Policy.cs`, `Rules.cs` (Beratungsregeln) | Wirtschaftlichkeitsrechnung, 7 Abrechnungsmodelle, Empfehlungen; Unternehmensrichtlinien |
+| Contract Engine | `Contract.cs` | Klauselauswahl, Platzhalter, Versionen, Nachträge, Vergleich, Freigabe, Sperre |
+| Legal Knowledge Base | `LegalKb.cs` | Rechtsdatenbank, Verifizierungsstatus, Veraltung, CSV-Import |
+| Legal Validation Engine | `LegalCheck.cs` | Regelprüfung je Klausel und auf Vertragsebene, Ampelbewertung |
+| Adversarial Review Engine | `Adversarial.cs` | Gegenprüfung und Verbesserungsvorschläge |
+| Document Engine | `DocumentPdf.cs`, `SignatureStore.cs`, `Mail.cs`, `Paths.cs` | HTML/PDF, Unterschriften, SHA-256, E-Mail-Warteschlange, Ordnerstruktur |
+| Audit Engine | `Audit.cs` | Änderungsprotokoll mit Hash-Verkettung |
+| Querschnitt | `Db.cs`, `Security.cs`, `Backup.cs`, `Util.cs` | Datenzugriff, Rollen/PIN/Kundenmodus, Sicherung |
+| Oberfläche | `Theme.xaml`, `MainWindow`, `Views/*`, `Dialogs/*` | Fenster und Dialoge – rufen nur die Engines auf |
 
 Die Oberfläche enthält keine Geschäftslogik; die Engines importieren keine Oberflächenbestandteile und sind
-vollständig automatisiert getestet. Das Datenmodell steht in `avtool/data/schema.py` (21 Tabellen), die
-Erstbefüllung in `data/seed.py`, `data/klauseln.json`, `data/recht.json`.
+vollständig automatisiert getestet. Das Datenmodell steht in `Schema.cs`, die Erstbefüllung in `Seed.cs`, `Data/klauseln.json`, `Data/recht.json`.
 
 ## Kernprozess
 
@@ -53,6 +53,6 @@ ersetzt nur Platzhalter. Eine KI-Anbindung ist nicht enthalten und für keine Fu
 | Unveränderlichkeit | Datenbank-Trigger verhindern jede Änderung unterzeichneter Vertragsversionen, ihrer Klauseln und Unterschriften; PDF schreibgeschützt; SHA-256 von Text und PDF | Wer die Datenbankdatei mit Fremdwerkzeugen bearbeitet, kann Trigger entfernen. Belastbar wird der Nachweis durch den Prüfwert in der E-Mail an den Kunden und externe Sicherungen |
 | Änderungsprotokoll | nur anfügbar (Trigger), Hash-Verkettung, Prüffunktion | wie oben |
 | Ruhende Daten | nicht durch das Programm verschlüsselt | **BitLocker** auf dem Tablet aktivieren |
-| Zugangsdaten | SMTP-Passwort in der Windows-Anmeldeinformationsverwaltung (keyring), nie in der Datenbank | Outlook-Weg braucht kein gespeichertes Passwort |
+| Zugangsdaten | SMTP-Passwort in der Windows-Anmeldeinformationsverwaltung (Credential Manager), nie in der Datenbank | Outlook-Weg braucht kein gespeichertes Passwort |
 | Datensicherung | tägliche automatische Kopie und nach jedem Vertragsabschluss; manuell; externer Datenträger | Dokumentenordner zusätzlich mitsichern (Ordner `AVTool-Daten` kopieren) |
 | Löschkonzept | Anonymisierung von Kunden nach Ablauf der konfigurierten Frist (nur ADMIN, protokolliert) | Dokumente und alte Sicherungen organisatorisch löschen; Frist mit Steuerberater abstimmen |

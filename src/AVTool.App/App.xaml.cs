@@ -83,9 +83,9 @@ public partial class App : Application
             Db.OpenDb(dbPfad);
             Paths.EnsureFolders();
             if (!Security.Login("Administrator", "0000")) throw new Exception("Anmeldung fehlgeschlagen");
-            foreach (var (k, v) in new[] { ("FIRMA_NAME", "Hotel & Restaurant Elbblick GmbH"), ("FIRMA_ANSCHRIFT", "Uferweg 5, 01067 Dresden"), ("FIRMA_VERTRETER", "Geschäftsführerin Anna Test"),
+            foreach (var (ck, cv) in new[] { ("FIRMA_NAME", "Hotel & Restaurant Elbblick GmbH"), ("FIRMA_ANSCHRIFT", "Uferweg 5, 01067 Dresden"), ("FIRMA_VERTRETER", "Geschäftsführerin Anna Test"),
                          ("FIRMA_EMAIL", "info@example.org"), ("FIRMA_REGISTER", "Amtsgericht Dresden HRB 00000"), ("FIRMA_BANK", "IBAN DE00 0000 0000 0000 0000 00") })
-                Db.SetCfg(k, v);
+                Db.SetCfg(ck, cv);
             var shots = Path.Combine(dir, "bilder");
             Directory.CreateDirectory(shots);
             var win = new MainWindow { WindowState = WindowState.Normal, Width = 1366, Height = 800, Left = 0, Top = 0 };

@@ -65,7 +65,7 @@ public partial class MainWindow : Window
             if (Security.Kundenmodus)
             {
                 if (!Dialogs.PinDialog.Confirm(Security.UserName)) return;
-                Security.Kundenmodus = false;
+                Security.SetSession(Security.UserName, Security.UserRole, false);
             }
             ShowDashboard();
         };

@@ -947,5 +947,85 @@
   "sort": 302,
   "pruefstatus": "ENTWURF_UNGEPRUEFT",
   "erlaeuterung": "Unternehmer ohne Kaufmannseigenschaft (z. B. Freiberufler, Kleingewerbe, Vereine): keine Gerichtsstandsvereinbarung, da außerhalb des § 38 Abs. 1 ZPO."
+ },
+ {
+  "key": "ERNAEHRUNG_ALLERGENE",
+  "version": 1,
+  "thema": "Leistungsumfang",
+  "titel": "Besondere Kostformen, Allergien und Unverträglichkeiten",
+  "text": "(1) Der Auftraggeber hat dem Auftragnehmer folgende besondere Kostformen sowie Allergien und Unverträglichkeiten der Teilnehmer mitgeteilt: {{ERNAEHRUNG}}. Der Auftragnehmer berücksichtigt diese Angaben bei der Planung und Zubereitung der Speisen.\n(2) Änderungen und Ergänzungen dieser Angaben teilt der Auftraggeber dem Auftragnehmer spätestens {{MELDEFRIST_TAGE}} Tage vor dem Veranstaltungstag in Textform mit. Später eingehende Angaben berücksichtigt der Auftragnehmer, soweit ihm dies nach dem Stand der Vorbereitung und des Wareneinkaufs noch möglich und zumutbar ist.\n(3) Der Auftragnehmer informiert über die in den angebotenen Speisen enthaltenen kennzeichnungspflichtigen Allergene nach Maßgabe der lebensmittelrechtlichen Vorschriften; die Allergeninformation kann am Veranstaltungstag beim Servicepersonal erfragt werden.\n(4) Der Auftragnehmer weist darauf hin, dass in seiner Küche sämtliche kennzeichnungspflichtigen Allergene verarbeitet werden. Trotz sorgfältiger Arbeitsweise lässt sich ein unbeabsichtigter Kontakt einzelner Speisen mit Spuren von Allergenen technisch nicht vollständig vermeiden; eine vollständig allergen- oder spurenfreie Zubereitung wird daher nicht zugesagt. Teilnehmer mit schwerwiegenden Allergien werden gebeten, sich vor dem Verzehr an das Servicepersonal zu wenden.\n(5) Die Regelungen dieses Vertrags zur Haftung bleiben unberührt; insbesondere wird die Haftung des Auftragnehmers für Schäden aus der Verletzung des Lebens, des Körpers oder der Gesundheit durch die vorstehenden Hinweise nicht beschränkt.",
+  "bedingung": "ERNAEHRUNG=1",
+  "ausschluss": "",
+  "zielgruppe": "ALLE",
+  "rechtsgrundlagen": [
+   "LMIV",
+   "BGB-241",
+   "BGB-126B",
+   "BGB-307",
+   "BGB-309-7"
+  ],
+  "sort": 32,
+  "pruefstatus": "ENTWURF_UNGEPRUEFT",
+  "erlaeuterung": "Dokumentiert die gemeldeten Kostformen und Allergien als Leistungsbeschreibung und knüpft Änderungen an die Meldefrist. Abs. 4 ist ein Tatsachenhinweis auf unvermeidbaren Spurenkontakt (keine Beschaffenheitszusage), kein Haftungsausschluss; Abs. 5 stellt klar, dass die Haftung für Leben, Körper und Gesundheit nicht berührt wird (§ 309 Nr. 7 BGB). Allergeninformation nach LMIV bleibt geschuldet."
+ },
+ {
+  "key": "KINDER",
+  "version": 1,
+  "thema": "Preise und Umsatzsteuer",
+  "titel": "Teilnahme von Kindern",
+  "text": "(1) An der Veranstaltung nehmen nach Angabe des Auftraggebers teil: {{KINDER}}. Kinder sind in der in diesem Vertrag genannten Personenzahl enthalten, soweit nichts anderes vereinbart ist.\n(2) Für Kinder gilt folgende Preisregelung: {{KINDER_REGEL}}. Maßgeblich ist das Alter des Kindes am Veranstaltungstag. Die Preisregelung gilt für personenbezogen vereinbarte Speisen- und Getränkeleistungen; auf Raummieten, einen vereinbarten Mindestumsatz und sonstige nicht personenbezogen vereinbarte Leistungen hat sie keinen Einfluss.\n(3) Der Auftraggeber teilt Anzahl und Alter der teilnehmenden Kinder zusammen mit der endgültigen Teilnehmerzahl mit. Eine vereinbarte garantierte Mindestpersonenzahl bleibt unberührt.\n(4) Die Aufsicht über minderjährige Teilnehmer obliegt während der gesamten Veranstaltung den Erziehungsberechtigten oder den von ihnen beauftragten Begleitpersonen; die Vorschriften zum Schutz der Jugend bleiben unberührt.",
+  "bedingung": "KINDER>0",
+  "ausschluss": "",
+  "zielgruppe": "ALLE",
+  "rechtsgrundlagen": [
+   "BGB-307",
+   "BGB-305C",
+   "PANGV-3",
+   "JUSCHG"
+  ],
+  "sort": 86,
+  "pruefstatus": "ENTWURF_UNGEPRUEFT",
+  "erlaeuterung": "Transparente Preisregel für Kinder mit klarem Stichtag (Alter am Veranstaltungstag) und Abgrenzung zu nicht personenbezogenen Entgelten (§ 307 Abs. 1 S. 2 BGB). Der Text der Preisregel stammt aus der Richtlinie POL_KINDER_REGEL; die Mengen im Leistungsverzeichnis sind entsprechend zu erfassen. Abs. 4 stellt die Aufsichtsverantwortung klar, ohne die Haftung des Auftragnehmers zu beschränken."
+ },
+ {
+  "key": "HOTELZIMMER",
+  "version": 1,
+  "thema": "Hotelzimmer",
+  "titel": "Zimmerkontingent",
+  "text": "(1) Der Auftragnehmer hält für die Teilnehmer der Veranstaltung folgendes Zimmerkontingent zum Abruf bereit: {{HOTEL}}.\n(2) Die Zimmer können bis spätestens {{HOTEL_ABRUFFRIST_TAGE}} Tage vor dem Anreisetag unter Angabe der Vorgangsnummer abgerufen werden. Mit Ablauf dieser Frist verfällt das Kontingent, soweit es nicht abgerufen wurde; die nicht abgerufenen Zimmer gehen in den freien Verkauf zurück und stehen den Teilnehmern danach nur noch nach Verfügbarkeit zur Verfügung. Für nicht abgerufene Zimmer entstehen dem Auftraggeber keine Kosten.\n(3) Soweit nichts anderes vereinbart ist, kommen die Beherbergungsverträge gesondert zwischen dem Auftragnehmer und den jeweiligen Gästen zu den bei Abruf mitgeteilten Preisen und Bedingungen zustande; der Auftraggeber schuldet die Vergütung für die Beherbergung in diesem Fall nicht.\n(4) Übernimmt der Auftraggeber die Kosten der Beherbergung, bedarf dies einer ausdrücklichen Vereinbarung in Textform; die Zimmer werden dann im Leistungsverzeichnis (Anlage 1) ausgewiesen.",
+  "bedingung": "HOTEL=1",
+  "ausschluss": "",
+  "zielgruppe": "ALLE",
+  "rechtsgrundlagen": [
+   "BGB-535",
+   "BGB-145",
+   "BGB-148",
+   "BGB-307",
+   "BGB-305C"
+  ],
+  "sort": 58,
+  "pruefstatus": "ENTWURF_UNGEPRUEFT",
+  "erlaeuterung": "Abrufkontingent als befristete Bereithaltung (Leitbild §§ 145, 148 BGB): klare Frist, ausdrücklicher Verfall und Kostenfreiheit nicht abgerufener Zimmer vermeiden Streit über Ausfallansprüche. Abs. 3 stellt klar, wer Vertragspartner der Beherbergung ist; eine Kostenübernahme durch den Auftraggeber ist nur bei ausdrücklicher Vereinbarung geschuldet (keine überraschende Entgeltpflicht, § 305c BGB)."
+ },
+ {
+  "key": "NOSHOW_PAUSCHALE",
+  "version": 1,
+  "thema": "Nichterscheinen",
+  "titel": "Pauschale für nicht erschienene Teilnehmer",
+  "text": "(1) Erscheinen zur Veranstaltung weniger Teilnehmer, als der Auftraggeber verbindlich gemeldet hat, kann der Auftragnehmer für jede gemeldete, aber nicht erschienene Person, die über die kostenfreie Toleranz von {{TOLERANZ_PROZENT}} % der gemeldeten Teilnehmerzahl hinausgeht, anstelle einer konkreten Abrechnung einen pauschalierten Ersatz in Höhe von {{NOSHOW_GEBUEHR}} verlangen.\n(2) Die Pauschale ist so bemessen, dass sie den nach dem gewöhnlichen Lauf der Dinge zu erwartenden Ausfall nicht übersteigt; die Aufwendungen, die der Auftragnehmer infolge des Nichterscheinens typischerweise erspart, insbesondere beim Wareneinsatz, sind bei der Bemessung bereits berücksichtigt.\n(3) Dem Auftraggeber bleibt der Nachweis gestattet, dass dem Auftragnehmer ein Schaden oder Anspruch überhaupt nicht oder nur in wesentlich niedrigerer Höhe als der Pauschale entstanden ist. In diesem Fall schuldet der Auftraggeber nur den nachgewiesenen niedrigeren Betrag.\n(4) Die Pauschale wird für dieselbe Person nicht neben einer Stornopauschale, einer Abrechnung auf Grundlage der gemeldeten Teilnehmerzahl oder einer garantierten Mindestpersonenzahl nach den übrigen Regelungen dieses Vertrags erhoben; eine doppelte Inanspruchnahme des Auftraggebers für dieselbe Person findet nicht statt.",
+  "bedingung": "NOSHOW>0",
+  "ausschluss": "",
+  "zielgruppe": "ALLE",
+  "rechtsgrundlagen": [
+   "BGB-309-5",
+   "BGB-307",
+   "BGB-615",
+   "BGB-537",
+   "BGB-648",
+   "BGB-254"
+  ],
+  "sort": 152,
+  "pruefstatus": "ENTWURF_UNGEPRUEFT",
+  "erlaeuterung": "Pauschalierter Ersatz je nicht erschienener Person oberhalb der Toleranz. Die Höhe wird aus dem Personenpreis abzüglich ersparten Wareneinsatzes hergeleitet (§ 309 Nr. 5 lit. a BGB); der Gegenbeweis ist ausdrücklich gestattet (§ 309 Nr. 5 lit. b BGB). Abs. 4 schließt eine Kumulation mit Stornopauschale und Mindestabrechnung aus. Die Kalkulation der Pauschale sollte dokumentiert werden; die umsatzsteuerliche Behandlung pauschalierter Ersatzansprüche ist mit dem Steuerberater abzustimmen."
  }
 ]

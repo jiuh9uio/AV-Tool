@@ -1,57 +1,46 @@
 # Smart Contract & Agreement Management (AV-Tool)
 
-Eigenständiges Windows-Programm zur Verwaltung von Absprachen, Veranstaltungen, Angeboten und Verträgen für
-Hotellerie und Gastronomie. **Kein Excel, kein Browser, kein Server** – ein Programm (`AVTool.exe`) mit eigener
-lokaler Datenbank, vollständig offline nutzbar, für Touch und Stift ausgelegt.
-
-![Beratungskatalog](docs/bilder/04_leistungen.png)
+Native Windows-Desktopanwendung (C#, .NET 8, WPF) zur Verwaltung von Absprachen, Veranstaltungen, Angeboten und
+Verträgen für Hotellerie und Gastronomie. **Eine eigenständige `AVTool.exe`** mit lokaler SQLite-Datenbank –
+kein Excel, kein Browser, kein Server, keine .NET-Installation, vollständig offline nutzbar. Für Touch und Stift
+ausgelegt (Dell Latitude 7212 Rugged).
 
 ## Funktionen
 
-- Dashboard mit zehn Kennzahlen (offene Absprachen, Unterschriften, Anzahlungen, Fristen, Risiken, Umsatz …)
-- Abspracheassistent mit dynamischer Maske je Veranstaltungsart und Kundentyp
-- Beratungskatalog mit Live-Preis, Schnellwahl, Suche, Drag-and-drop; **Kundenmodus** ohne interne Zahlen
-- Kalkulation mit sieben Abrechnungsmodellen, wirtschaftlicher Begründung und Richtlinienprüfung
-- Vertragsgenerator aus einer versionierten Klauselbibliothek, Live-Vorschau im PDF-Layout
-- Regelprüfung mit Ampel je Klausel, Gegenprüfung aus Sicht der Gegenseite, Verbesserungsvorschläge
-- Unterschrift auf dem Touchscreen, finale PDF mit SHA-256-Prüfwert, Sperre, Nachträge
-- E-Mail mit Vorschau und lokaler Warteschlange (Outlook oder SMTP), Vorgangsakte, Audit-Protokoll, Datensicherung
-
-Weitere Ansichten: [Dashboard](docs/bilder/01_dashboard.png) · [Kalkulation](docs/bilder/06_kalkulation.png) ·
-[Vertrag und Prüfung](docs/bilder/07_vertrag_pruefung.png) · [Unterschrift](docs/bilder/08_unterschrift.png) ·
-[Beispielvertrag (PDF)](docs/Beispiel_unterzeichneter_Vertrag.pdf)
+- Übersicht mit zehn Kennzahlen (offene Absprachen, Unterschriften, Anzahlungen, Fristen, Risiken, Umsatz …)
+- Abspracheassistent mit den Standardfragen jeder Veranstaltung: privat oder geschäftlich, Personenzahl (auch circa),
+  Vegetarier, Veganer, Allergien, Kinder, Hotelzimmer, Menü oder Buffet – mit eigenen **Beratungsregeln**
+  (Hinweis, Pflicht, Sperre), die live eingeblendet werden
+- Leistungen und Menükonfigurator (Vorspeise, Zwischengang, Hauptgang, Dessert, Buffetbausteine, Kindergericht),
+  frei einstellbar, überall mit **unverbindlicher Preisempfehlung** und individuellem Preis je Position
+- Automatischer **No-Show-Vorschlag** je Person, per Tipp als Vertragsregelung übernehmbar
+- Kundenmodus ohne interne Zahlen, Drag-and-drop, Live-Gesamtpreis
+- Kalkulation mit sieben Abrechnungsmodellen, Begründung und Richtlinienprüfung
+- Vertragsgenerator aus versionierter Klauselbibliothek, Live-Vorschau, Regelprüfung mit Ampel, Gegenprüfung
+- Unterschrift mit Finger oder Stift direkt auf dem Display, finale PDF mit SHA-256-Prüfwert, Sperre, Nachträge
+- E-Mail mit Vorschau und Warteschlange (Outlook oder SMTP), Vorgangsakte, Audit-Protokoll, automatische Datensicherung
 
 ## Status – bitte lesen
 
-- Fachlogik und Oberfläche sind automatisiert getestet (siehe [`docs/Offene_Punkte.md`](docs/Offene_Punkte.md)),
-  das Windows-Programm wird auf einem Windows-Build-Server gebaut und dort getestet.
+- Fachlogik: 87 automatisierte Tests. Die EXE wird auf einem Windows-Build-Server gebaut und durchläuft dort einen
+  Selbsttest über die Oberfläche (siehe GitHub Actions).
 - **Nicht** getestet: Bedienung auf dem echten Tablet (Finger/Stift), echter E-Mail-Versand.
-- **Rechtsinhalte:** 48 Klauseln sind ungeprüfte Entwürfe, 121 Normverweise sind nicht verifiziert, keine
+- **Rechtsinhalte:** 52 Klauseln sind ungeprüfte Entwürfe, 121 Normverweise sind nicht verifiziert, keine
   Rechtsprechung hinterlegt. Die Prüfung ist eine Regelprüfung, keine Rechtsberatung.
+- **Logo:** Platzhalter; das Handwerkermaus-Logo wird eingebaut, sobald die Datei vorliegt.
 - Nicht implementiert: OAuth 2.0, qualifizierte Signatur, Online-Abgleich der Rechtsdatenbank, KI-Anbindung.
-
-## Programm beziehen und starten
-
-Siehe [`docs/Installationsanleitung.md`](docs/Installationsanleitung.md): Artefakt `AVTool-Windows` aus dem
-neuesten GitHub-Actions-Lauf herunterladen, entpacken, `AVTool.exe` starten.
-Anmeldung: `Administrator`, Start-PIN `0000` (sofort ändern).
 
 ## Dokumentation
 
-| | |
-|---|---|
-| [`docs/Bedienungsanleitung.md`](docs/Bedienungsanleitung.md) | Bedienung aller Bereiche |
-| [`docs/Installationsanleitung.md`](docs/Installationsanleitung.md) | Installation, Ersteinrichtung |
-| [`docs/Architektur.md`](docs/Architektur.md) | Module, Datenhaltung, Sicherheitskonzept |
-| [`docs/Offene_Punkte.md`](docs/Offene_Punkte.md) | Teststand, nicht Implementiertes, offene Integrationsanforderungen |
+[Installation](docs/Installationsanleitung.md) · [Bedienung](docs/Bedienungsanleitung.md) ·
+[Architektur und Sicherheit](docs/Architektur.md) · [Teststand und offene Punkte](docs/Offene_Punkte.md)
 
-## Entwicklung
+## Aufbau
 
 ```
-cd app
-pip install -r requirements.txt pytest
-python -m pytest -q
-python main.py
+src/AVTool.Core/   Fachlogik, Datenbank, PDF, E-Mail (plattformunabhängig, getestet)
+src/AVTool.App/    WPF-Oberfläche (Theme.xaml, Views, Dialogs)
+tests/AVTool.Tests xUnit-Tests
 ```
 
-Die frühere Excel/VBA-Fassung ist entfernt und nur noch in der Git-Historie vorhanden.
+Die früheren Excel- und Python-Fassungen sind entfernt und nur noch in der Git-Historie vorhanden.

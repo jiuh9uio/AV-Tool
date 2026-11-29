@@ -127,12 +127,12 @@ public class VorgangPage : UserControl
     {
         if (Security.Kundenmodus)
         {
-            if (PinDialog.Confirm(Security.UserName)) Security.Kundenmodus = false;
+            if (PinDialog.Confirm(Security.UserName)) Security.SetSession(Security.UserName, Security.UserRole, false);
         }
         else
         {
             if (_tab == 0) SaveAbsprache();
-            Security.Kundenmodus = true;
+            Security.SetSession(Security.UserName, Security.UserRole, true);
         }
         ApplyMode();
         ShowTab(_tab is 2 or 4 && Security.Kundenmodus ? 1 : _tab, false);

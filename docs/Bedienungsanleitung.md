@@ -175,3 +175,17 @@ Platzhalter: `FIRMA_NAME`, `FIRMA_ANSCHRIFT`, `FIRMA_VERTRETER`, `FIRMA_EMAIL`, 
 `ZAHLUNGSZIEL_TAGE`, `STORNO_STAFFEL`, `VERLAENGERUNG_PREIS`, `VERLAENGERUNG_BIS`, `SONDEROEFFNUNG_ZUSCHLAG`,
 `KORKGELD`, `NEBENABSPRACHEN`, `SONDERWUENSCHE`, `ANGEBOT_GUELTIG_BIS`. Fehlt ein Pflichtwert, erscheint im
 Vertrag `[ANGABE FEHLT: …]` und die Prüfung meldet ROT.
+
+## 9. Neu in der Windows-Fassung
+
+- **Absprache in vier Schritten:** Auftraggeber (privat/geschäftlich), Veranstaltung, Gäste & Verpflegung
+  (Personen – auch „circa" –, Vegetarier, Veganer, Kinder, Allergien, Menü oder Buffet, Hotelzimmer),
+  Wünsche & Konditionen. Rechts erscheinen laufend die zutreffenden **Regeln & Hinweise**.
+- **Beratungsregeln** pflegen Sie unter „Beratungsregeln": Bereich, Titel, Bedingung (z. B.
+  `SERVICEFORM=Buffet;PERSONEN<20`), Art (HINWEIS, PFLICHT, SPERRE) und Text. Eine SPERRE verhindert die normale Freigabe.
+- **Menü zusammenstellen:** im Reiter „Leistungen & Menü" nach Gängen; Kostform (vegetarisch/vegan) ist gekennzeichnet.
+- **Unverbindliche Preisempfehlung:** jede Leistung zeigt ihre Empfehlung. Über „Preis" lässt sich je Position ein
+  individueller Preis vereinbaren; Abweichungen werden angezeigt, größere Unterschreitungen brauchen eine Genehmigung.
+- **No-Show-Gebühr:** das Programm schlägt einen Betrag je nicht erschienener Person vor (Personenpreis abzüglich
+  ersparter Aufwendungen). „Übernehmen" nimmt die Regelung in den Vertrag auf.
+- **Unterschrift:** druckempfindliche Tinte mit Stift oder Finger; die Unterschrift wird in die PDF eingebettet.

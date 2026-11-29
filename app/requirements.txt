@@ -1,3 +1,0 @@
-PySide6-Essentials>=6.6
-keyring>=24
-pywin32>=306; sys_platform == "win32"
