@@ -59,6 +59,43 @@ public static class Leistung
         return (p.TotalProcessorTime - c0).TotalMilliseconds / sw.ElapsedMilliseconds * 100;
     }
 
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+
+    /// <summary>Leerlaufmessung im Einzelnen: Gesamtlast, Anteil des Oberflächen-Threads, Zahl der abgearbeiteten Oberflächenaufträge
+    /// und die Threads mit der meisten Rechenzeit (zur Ursachensuche).</summary>
+    public static string LeerlaufDetail(int ms)
+    {
+        var p = Process.GetCurrentProcess();
+        p.Refresh();
+        uint ui = GetCurrentThreadId();
+        var vor = new Dictionary<int, TimeSpan>();
+        foreach (ProcessThread t in p.Threads) { try { vor[t.Id] = t.TotalProcessorTime; } catch { /* beendet */ } }
+        var c0 = p.TotalProcessorTime; var sw = Stopwatch.StartNew();
+        int ops = 0; var prio = new Dictionary<string, int>();
+        DispatcherHookEventHandler h = (_, e) => { ops++; var k = e.Operation.Priority.ToString(); prio[k] = prio.GetValueOrDefault(k) + 1; };
+        Application.Current.Dispatcher.Hooks.OperationCompleted += h;
+        while (sw.ElapsedMilliseconds < ms)
+        {
+            Application.Current.Dispatcher.Invoke(DispatcherPriority.Background, new Action(() => { }));
+            Thread.Sleep(40);
+        }
+        Application.Current.Dispatcher.Hooks.OperationCompleted -= h;
+        p.Refresh();
+        double wall = sw.ElapsedMilliseconds;
+        var teile = new List<(double Pct, string Name)>();
+        foreach (ProcessThread t in p.Threads)
+        {
+            try
+            {
+                var d = (t.TotalProcessorTime - vor.GetValueOrDefault(t.Id)).TotalMilliseconds / wall * 100;
+                if (d >= 1) teile.Add((d, t.Id == ui ? "Oberfläche" : "Thread " + t.Id));
+            }
+            catch { /* beendet */ }
+        }
+        return $"gesamt {(p.TotalProcessorTime - c0).TotalMilliseconds / wall * 100:0} %, {ops} Oberflächenaufträge ({string.Join(", ", prio.Select(x => x.Key + " " + x.Value))}); "
+               + string.Join(", ", teile.OrderByDescending(x => x.Pct).Select(x => $"{x.Name} {x.Pct:0} %"));
+    }
+
     /// <summary>Zeit für den vollständigen Aufbau einer typischen Seite (Erzeugen, Messen, Anordnen), bester von drei Läufen.</summary>
     public static long Bildaufbau()
     {

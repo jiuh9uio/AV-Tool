@@ -155,6 +155,8 @@ public partial class App : Application
             var zeiten = new List<string>();
             void Messen(string name, Action a) { var sw = System.Diagnostics.Stopwatch.StartNew(); a(); Pump(); zeiten.Add($"{name}: {sw.ElapsedMilliseconds} ms"); }
 
+            Pump();
+            zeiten.Add("Leerlauf direkt nach dem Start: " + Leistung.LeerlaufDetail(1500));
             schritt = "Daten";
             var kid = Agreement.NewKunde(new Row { ["Typ"] = "B2C", ["Anrede"] = "Frau", ["Vorname"] = "Erika", ["Nachname"] = "Mustermann", ["Strasse"] = "Hauptstraße 1", ["PLZ"] = "01067", ["Ort"] = "Dresden", ["Email"] = "kunde@example.org" });
             var vid = Agreement.NewVorgang(kid, "Hochzeit");
@@ -249,6 +251,7 @@ public partial class App : Application
             login.Close();
             schritt = "Leistung";
             var proc = System.Diagnostics.Process.GetCurrentProcess();
+            for (var i = 1; i <= 4; i++) zeiten.Add($"Leerlauf {i} nach dem Durchlauf: " + Leistung.LeerlaufDetail(1500));
             var befunde = Leistung.Messen();
             proc.Refresh();
             zeiten.Add($"--- Ressourcen nach dem kompletten Durchlauf: Arbeitsspeicher {proc.WorkingSet64 / 1048576} MB (eigener Speicher {proc.PrivateMemorySize64 / 1048576} MB, Spitze {proc.PeakWorkingSet64 / 1048576} MB), Prozessorzeit gesamt {proc.TotalProcessorTime.TotalSeconds:0.0} s, Laufzeit {(DateTime.Now - proc.StartTime).TotalSeconds:0.0} s");
