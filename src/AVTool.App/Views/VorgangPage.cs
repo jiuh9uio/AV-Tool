@@ -491,6 +491,7 @@ public class VorgangPage : UserControl
     private readonly TextBlock _sumNetto = Ui.Text("", "Hint"), _sumUst = Ui.Text("", "Hint"), _sumBrutto = Ui.Text("", "H1"), _mu = Ui.Text("", "Hint"), _internLbl = Ui.Text("", "Hint");
     private readonly TextBlock _noShow = Ui.Text("", "Hint");
     private Border? _noShowCard;
+    private Button? _noShowBtn;
 
     private FrameworkElement BuildLeistungen()
     {
@@ -536,14 +537,14 @@ public class VorgangPage : UserControl
         var right = new DockPanel();
         var summen = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
         var btns = new UniformGrid { Columns = 4, Margin = new Thickness(0, 0, -8, 8) };
-        btns.Resources.Add(typeof(Button), new Style(typeof(Button), Ui.Style("BtnBase")) { Setters = { new Setter(Control.PaddingProperty, new Thickness(4, 8, 4, 8)) } });
+        btns.Resources.Add(typeof(Button), new Style(typeof(Button), Ui.Style("BtnBase")) { Setters = { new Setter(Control.PaddingProperty, new Thickness(2, 8, 2, 8)), new Setter(Control.FontSizeProperty, 14.0), new Setter(FrameworkElement.MinWidthProperty, 0.0) } });
         btns.Children.Add(Ui.Btn("–", () => ChangeMenge(-1)));
         btns.Children.Add(Ui.Btn("+", () => ChangeMenge(1)));
         btns.Children.Add(Ui.Btn("Preis", EditPreis));
         btns.Children.Add(Ui.Btn("Löschen", RemovePos, "BtnDanger"));
         summen.Children.Add(btns);
         var ns = new DockPanel();
-        var nsBtn = Ui.Btn("Übernehmen", ApplyNoShow, "BtnGold");
+        var nsBtn = _noShowBtn = Ui.Btn("Übernehmen", ApplyNoShow, "BtnGold");
         nsBtn.MinHeight = 40; nsBtn.Margin = new Thickness(8, 0, 0, 0);
         DockPanel.SetDock(nsBtn, Dock.Right);
         ns.Children.Add(nsBtn);
@@ -693,6 +694,7 @@ public class VorgangPage : UserControl
         {
             _noShowCard!.Visibility = Visibility.Visible;
             var vorschlag = b2c ? ns.N("BetragPPBrutto") : ns.N("BetragPPNetto");
+            if (_noShowBtn != null) _noShowBtn.Visibility = aktuell > 0 && Math.Abs(aktuell - ns.N("BetragPPNetto")) < 0.005 ? Visibility.Collapsed : Visibility.Visible;
             _noShow.Text = aktuell > 0 && Math.Abs(aktuell - ns.N("BetragPPNetto")) < 0.005
                 ? $"No-Show-Gebühr vereinbart: {Util.FmtEuro(vorschlag)} je nicht erschienener Person"
                 : $"Vorschlag No-Show-Gebühr: {Util.FmtEuro(vorschlag)} je nicht erschienener Person{(aktuell > 0 ? $" (derzeit {Util.FmtEuro(aktuell)} netto)" : "")}";

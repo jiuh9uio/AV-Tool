@@ -31,7 +31,7 @@ public class ArtikelPage : UserControl
         root.Children.Add(head);
 
         var g = new Grid();
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(300) });
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(270) });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var lc = Ui.Card(_bereiche, "Bereiche");
@@ -87,8 +87,8 @@ public class ArtikelPage : UserControl
             var aktiv = r.N("Aktiv") == 1;
             var g = new Grid { Opacity = aktiv ? 1 : 0.5 };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(170) });
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(125) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(95) });
             var l = new StackPanel();
             l.Children.Add(new TextBlock { Text = r.S("Bezeichnung") + (r.N("Schnellwahl") == 1 ? "  ★" : "") + (aktiv ? "" : "  (nicht aktiv)"), FontSize = 16, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
             var unter = string.Join(" · ", new[] { _kat.Length == 0 ? r.S("Kategorie") : "", r.S("Gang"), r.S("Kost"), r.S("Beschreibung") }.Where(x => x.Length > 0));
@@ -99,7 +99,7 @@ public class ArtikelPage : UserControl
             p.Children.Add(new TextBlock { Text = Util.FmtEuro(r.N("NettoVK")) + " netto", FontSize = 12.5, Foreground = Ui.Brush("InkMuted"), HorizontalAlignment = HorizontalAlignment.Right });
             Grid.SetColumn(p, 1);
             g.Children.Add(p);
-            var e = new TextBlock { Text = "je " + r.S("Einheit"), FontSize = 13.5, Foreground = Ui.Brush("InkSoft"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+            var e = new TextBlock { Text = "je " + r.S("Einheit"), FontSize = 13.5, Foreground = Ui.Brush("InkSoft"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
             Grid.SetColumn(e, 2);
             g.Children.Add(e);
             _liste.Items.Add(new ListBoxItem { Content = g, Tag = r.I("ID"), HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(12, 9, 12, 9) });
