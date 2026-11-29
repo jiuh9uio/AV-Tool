@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1000" width="760" height="1000">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B2C50"/><stop offset="0.55" stop-color="#14213D"/><stop offset="1" stop-color="#0B1426"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#EEF2F8"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F1D774"/><stop offset="0.5" stop-color="#C9A227"/><stop offset="1" stop-color="#9C7A12"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#19A38D"/><stop offset="1" stop-color="#0B6A5B"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3C5FA8" stop-opacity="0.55"/><stop offset="1" stop-color="#3C5FA8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="18"/><feOffset dy="22"/><feComponentTransfer><feFuncA type="linear" slope="0.45"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="shs" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="8"/><feOffset dy="8"/><feComponentTransfer><feFuncA type="linear" slope="0.35"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="760" height="1000" fill="url(#bg)"/>
+  <circle cx="400" cy="520" r="430" fill="url(#glow)"/>
+  <!-- dezente Linien im Hintergrund -->
+  <g stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="2" fill="none">
+    <circle cx="640" cy="130" r="170"/><circle cx="640" cy="130" r="250"/><circle cx="90" cy="900" r="210"/><circle cx="90" cy="900" r="300"/>
+  </g>
+  <g fill="#C9A227" fill-opacity="0.75">
+    <circle cx="108" cy="150" r="5"/><circle cx="672" cy="420" r="4"/><circle cx="96" cy="560" r="3.5"/><circle cx="640" cy="842" r="5"/>
+  </g>
+
+  <!-- Gespraechsblasen: die Absprache -->
+  <g filter="url(#shs)">
+    <path d="M96 196 h236 a34 34 0 0 1 34 34 v82 a34 34 0 0 1 -34 34 h-150 l-46 44 v-44 h-40 a34 34 0 0 1 -34 -34 v-82 a34 34 0 0 1 34 -34 z" fill="url(#teal)"/>
+    <g stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-opacity="0.92">
+      <line x1="112" y1="246" x2="316" y2="246"/><line x1="112" y1="278" x2="268" y2="278"/><line x1="112" y1="310" x2="226" y2="310"/>
+    </g>
+  </g>
+  <g filter="url(#shs)">
+    <path d="M452 118 h196 a32 32 0 0 1 32 32 v70 a32 32 0 0 1 -32 32 h-34 v40 l-42 -40 h-120 a32 32 0 0 1 -32 -32 v-70 a32 32 0 0 1 32 -32 z" fill="#FFFFFF"/>
+    <g fill="#14213D"><circle cx="500" cy="186" r="11"/><circle cx="550" cy="186" r="11"/><circle cx="600" cy="186" r="11"/></g>
+  </g>
+  <!-- Verbindung von der Absprache zum Vertrag -->
+  <path d="M250 400 C 250 470, 300 470, 318 500" stroke="#C9A227" stroke-width="5" stroke-dasharray="4 14" stroke-linecap="round" fill="none"/>
+  <path d="M560 300 C 560 380, 520 420, 492 470" stroke="#C9A227" stroke-width="5" stroke-dasharray="4 14" stroke-linecap="round" fill="none"/>
+
+  <!-- hinteres Blatt -->
+  <g transform="rotate(7 400 660)" filter="url(#shs)">
+    <rect x="196" y="452" width="392" height="470" rx="26" fill="#D9E1EE"/>
+  </g>
+  <!-- Vertragsdokument -->
+  <g transform="rotate(-5 380 660)" filter="url(#sh)">
+    <rect x="176" y="430" width="400" height="486" rx="26" fill="url(#paper)"/>
+    <rect x="176" y="430" width="400" height="86" rx="26" fill="#14213D"/>
+    <rect x="176" y="480" width="400" height="36" fill="#14213D"/>
+    <rect x="212" y="462" width="150" height="14" rx="7" fill="#FFFFFF"/>
+    <rect x="212" y="486" width="92" height="9" rx="4.5" fill="#FFFFFF" fill-opacity="0.5"/>
+    <text x="528" y="492" font-family="Georgia, 'DejaVu Serif', serif" font-size="50" font-weight="bold" fill="url(#gold)" text-anchor="middle">§</text>
+    <!-- Klauseln mit Haken -->
+    <g>
+      <circle cx="226" cy="566" r="15" fill="url(#teal)"/><path d="M218 566 l6 7 l11 -13" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="256" y="554" width="270" height="11" rx="5.5" fill="#B9C4D6"/><rect x="256" y="573" width="190" height="9" rx="4.5" fill="#D5DCE8"/>
+      <circle cx="226" cy="632" r="15" fill="url(#teal)"/><path d="M218 632 l6 7 l11 -13" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="256" y="620" width="240" height="11" rx="5.5" fill="#B9C4D6"/><rect x="256" y="639" width="214" height="9" rx="4.5" fill="#D5DCE8"/>
+      <circle cx="226" cy="698" r="15" fill="url(#teal)"/><path d="M218 698 l6 7 l11 -13" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="256" y="686" width="262" height="11" rx="5.5" fill="#B9C4D6"/><rect x="256" y="705" width="150" height="9" rx="4.5" fill="#D5DCE8"/>
+    </g>
+    <!-- Unterschriftszeile -->
+    <line x1="212" y1="852" x2="436" y2="852" stroke="#8793A8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M220 836 c 16 -52, 34 -58, 30 -12 c -3 30, 20 -44, 40 -42 c 22 2, -14 60, 10 50 c 20 -8, 26 -46, 44 -42 c 16 4, -6 40, 12 40 c 16 0, 22 -26, 38 -30 c 12 -3, 10 22, 32 16"
+          stroke="#1B2C6B" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Siegel -->
+    <g transform="translate(508 826)">
+      <path d="M-20 26 l-12 62 l32 -20 l32 20 l-12 -62 z" fill="#9C7A12"/>
+      <g fill="url(#gold)">
+        <circle r="46"/>
+        <g><circle cx="0" cy="-48" r="9"/><circle cx="34" cy="-34" r="9"/><circle cx="48" cy="0" r="9"/><circle cx="34" cy="34" r="9"/><circle cx="0" cy="48" r="9"/><circle cx="-34" cy="34" r="9"/><circle cx="-48" cy="0" r="9"/><circle cx="-34" cy="-34" r="9"/></g>
+      </g>
+      <circle r="33" fill="none" stroke="#FFF6CF" stroke-width="3" stroke-opacity="0.9"/>
+      <path d="M-15 1 l11 12 l21 -25" stroke="#FFFFFF" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+  <!-- Stift -->
+  <g transform="translate(404 842) rotate(-38)" filter="url(#shs)">
+    <path d="M0 0 l26 -11 v22 z" fill="#E9D9A8"/><path d="M0 0 l9 -4 v8 z" fill="#14213D"/>
+    <rect x="26" y="-11" width="150" height="22" fill="url(#gold)"/>
+    <rect x="176" y="-11" width="22" height="22" fill="#14213D"/>
+    <rect x="198" y="-11" width="30" height="22" rx="8" fill="url(#gold)"/>
+    <rect x="44" y="-11" width="8" height="22" fill="#9C7A12"/>
+  </g>
+</svg>

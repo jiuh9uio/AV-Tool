@@ -107,7 +107,7 @@ public class PinDialog : DialogBase
     private readonly PasswordBox _pin = new();
     private readonly bool _login;
 
-    public PinDialog(string titel, string? festerBenutzer = null, bool login = false) : base(titel, 400)
+    public PinDialog(string titel, string? festerBenutzer = null, bool login = false) : base(login ? "Willkommen" : titel, login ? 800 : 400)
     {
         _login = login;
         var sp = new StackPanel();
@@ -130,7 +130,28 @@ public class PinDialog : DialogBase
         ok.Style = Ui.Style("BtnPrimary"); ok.MinHeight = 68; ok.Margin = new Thickness(5); ok.FontSize = 20;
         grid.Children.Add(ok);
         sp.Children.Add(grid);
-        SetBody(sp);
+        if (login)
+        {
+            // Startbild: Absprachen werden zum unterzeichneten Vertrag
+            var g = new Grid();
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(372) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var bild = new Border
+            {
+                CornerRadius = new CornerRadius(16), MinHeight = 490,
+                Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Assets/start.png"))) { Stretch = Stretch.UniformToFill }
+            };
+            var claim = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(22, 0, 22, 20) };
+            claim.Children.Add(new TextBlock { Text = "Von der Absprache zum Vertrag", Foreground = Brushes.White, FontSize = 19, FontWeight = FontWeights.SemiBold, FontFamily = Ui.Res<FontFamily>("UiDisplay") });
+            claim.Children.Add(new TextBlock { Text = "Beraten, kalkulieren, prüfen, unterschreiben.", Foreground = new SolidColorBrush(Color.FromRgb(0xD7, 0xDE, 0xEA)), FontSize = 13.5, Margin = new Thickness(0, 2, 0, 0) });
+            bild.Child = claim;
+            g.Children.Add(bild);
+            Grid.SetColumn(sp, 2);
+            g.Children.Add(sp);
+            SetBody(g);
+        }
+        else SetBody(sp);
         Buttons.Children.Add(Ui.Btn(login ? "Beenden" : "Abbrechen", Cancel, "BtnGhost", 130));
         _pin.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) Ui.Guard(Confirm); };
     }
