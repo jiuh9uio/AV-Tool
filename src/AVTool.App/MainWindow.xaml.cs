@@ -10,6 +10,8 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, RadioButton> _nav = new();
     public FrameworkElement? Current => Host.Content as FrameworkElement;
 
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => Leistung.Schnellmodus ? new LeerPeer(this) : base.OnCreateAutomationPeer();
+
     public MainWindow()
     {
         InitializeComponent();

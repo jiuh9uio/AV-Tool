@@ -15,6 +15,8 @@ public class DialogBase : Window
     protected readonly DockPanel Root = new();
     protected readonly StackPanel Buttons = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 18, -8, 0) };
 
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => Leistung.Schnellmodus ? new LeerPeer(this) : base.OnCreateAutomationPeer();
+
     public DialogBase(string titel, double width, double height = double.NaN)
     {
         // Kein transparentes Fenster: transparente Fenster zeichnet Windows ohne Grafikbeschleunigung (ruckelt, v. a. beim Unterschreiben).

@@ -12,7 +12,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Version>2.2.0</Version>
-    <TieredPGO>true</TieredPGO>
+    <TieredPGO>false</TieredPGO>
     <TieredCompilationQuickJitForLoops>true</TieredCompilationQuickJitForLoops>
     <Product>Smart Contract &amp; Agreement Management</Product>
     <SatelliteResourceLanguages>de</SatelliteResourceLanguages>

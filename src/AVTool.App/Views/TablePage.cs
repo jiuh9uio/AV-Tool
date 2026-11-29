@@ -248,6 +248,7 @@ public class SettingsPage : UserControl
             wp.Children.Add(c);
         }
         Gruppe("Das Wichtigste", "Diese Angaben richten Sie einmal ein.");
+        Tile("Leistungstest", "Läuft das Programm zäh? Misst in wenigen Sekunden Speicher, Prozessor, Grafik und Datenträger und bietet Abhilfe an", () => new DiagnoseDialog().ShowDialog());
         Tile("Einrichtung / Zurücksetzen", "Schritt für Schritt einrichten, Beispielwerte entfernen oder komplett neu beginnen", main.Zuruecksetzen);
         Tile("Firma und Briefpapier", "Name, Anschrift, Vertreter, Register, Bank, Logo für Verträge", () => main.ShowTable("tblConfig", "Firmenstammdaten", "RICHTLINIEN", "Gruppe", "Firma"));
         Tile("Räume", "Name und höchste Personenzahl", () => main.ShowEinrichtung(2));
@@ -290,7 +291,6 @@ public class SettingsPage : UserControl
             Ui.Info("Prüfliste erstellt:\n" + pfad);
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(pfad) { UseShellExecute = true }); } catch { /* kein PDF-Programm */ }
         });
-        Tile("Systemdiagnose", "Wenn das Programm träge wirkt: Grafik, Touch-Eingabe und langsame Aktionen prüfen", () => new DiagnoseDialog().ShowDialog());
         var foot = Ui.Text("Datenbank: " + Db.Path, "Hint");
         DockPanel.SetDock(foot, Dock.Bottom);
         root.Children.Add(foot);

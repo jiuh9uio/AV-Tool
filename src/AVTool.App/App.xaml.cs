@@ -12,8 +12,24 @@ public partial class App : Application
     /// <summary>Datenordner: neben dem Programm (portabel); falls dort nicht schreibbar, im Benutzerprofil.</summary>
     public static string DataDir()
     {
+        if (_dataDir != null) return _dataDir;
+        return _dataDir = DataDirSuchen();
+    }
+
+    private static string? _dataDir;
+    private static string DataDirSuchen()
+    {
         var env = Environment.GetEnvironmentVariable("AVTOOL_DATEN");
         if (!string.IsNullOrEmpty(env)) { Directory.CreateDirectory(env); return env; }
+        try
+        {   // Auf Wunsch verschobener Datenordner (Leistungstest > Daten auf dieses Gerät verschieben)
+            if (File.Exists(Leistung.DatenZeiger))
+            {
+                var z = File.ReadAllText(Leistung.DatenZeiger).Trim();
+                if (z.Length > 0 && Directory.Exists(z)) return z;
+            }
+        }
+        catch { /* Standardordner */ }
         var d = Path.Combine(AppContext.BaseDirectory, "AVTool-Daten");
         try
         {
@@ -36,8 +52,9 @@ public partial class App : Application
         // Auf Wunsch (Einstellungen > Systemdiagnose): Touch ueber die Windows-Zeigereingabe statt ueber die aeltere Stift-Schnittstelle.
         try
         {
-            if (File.Exists(Path.Combine(DataDir(), "zeigereingabe.an")))
-                AppContext.SetSwitch("Switch.System.Windows.Input.Stylus.EnablePointerSupport", true);
+            Leistung.Zeigereingabe = File.Exists(Path.Combine(DataDir(), "zeigereingabe.an"));
+            Leistung.Schnellmodus = File.Exists(Path.Combine(DataDir(), "schnellmodus.an"));
+            if (Leistung.Zeigereingabe) AppContext.SetSwitch("Switch.System.Windows.Input.Stylus.EnablePointerSupport", true);
         }
         catch { /* Standardverarbeitung */ }
     }
@@ -78,6 +95,15 @@ public partial class App : Application
         if (Security.IsDefaultPin(Security.UserName)) Ui.Info("Sie verwenden noch die Start-PIN 0000. Bitte ändern Sie die PIN unter »Einstellungen > Benutzer und PIN«.");
         if (!Setup.Eingerichtet && Security.Can("RICHTLINIEN")) win.ShowEinrichtung();
         else win.Erinnerungen();
+        // Einmal je Programmversion: kurzer Leistungstest; nur bei Auffälligkeiten wird er angezeigt.
+        var version = typeof(App).Assembly.GetName().Version?.ToString() ?? "";
+        if (Db.Cfg("SYS_LEISTUNG_VERSION") != version)
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => Ui.Guard(() =>
+            {
+                Db.SetCfg("SYS_LEISTUNG_VERSION", version);
+                var b = Leistung.Messen(true);
+                if (b.Any(x => x.Ampel == "PROBLEM" || (x.Ampel == "ACHTUNG" && x.Fix.Length > 0))) new DiagnoseDialog(b).ShowDialog();
+            })));
     }
 
     /// <summary>Komplett neu beginnen: Sicherung, bisherige Datenbank umbenennen (bleibt erhalten), leere Datenbank anlegen.</summary>
@@ -198,7 +224,6 @@ public partial class App : Application
             DlgShot(new TimeDialog("18:30"), "13b_uhrzeit");
             DlgShot(new NumDialog("Preis in Euro", 49.9, true), "13c_ziffernblock");
             DlgShot(new DateDialog(DateTime.Today.AddDays(200)), "13d_datum");
-            DlgShot(new DiagnoseDialog(), "13e_systemdiagnose");
             foreach (var (tbl, titel, recht) in new[] { ("tblRegeln", "Beratungsregeln", "RICHTLINIEN"), ("tblKlauseln", "Klauselbibliothek", "KLAUSELN_PFLEGEN"), ("tblRecht", "Rechtsdatenbank", "RECHT_PFLEGEN") })
             {
                 var tp = new TablePage(tbl, titel, recht);
@@ -222,6 +247,13 @@ public partial class App : Application
             login.Show(); Pump();
             Ui.Shot((FrameworkElement)login.Content, Path.Combine(shots, "00_anmeldung.png"));
             login.Close();
+            schritt = "Leistung";
+            var proc = System.Diagnostics.Process.GetCurrentProcess();
+            var befunde = Leistung.Messen();
+            proc.Refresh();
+            zeiten.Add($"--- Ressourcen nach dem kompletten Durchlauf: Arbeitsspeicher {proc.WorkingSet64 / 1048576} MB (eigener Speicher {proc.PrivateMemorySize64 / 1048576} MB, Spitze {proc.PeakWorkingSet64 / 1048576} MB), Prozessorzeit gesamt {proc.TotalProcessorTime.TotalSeconds:0.0} s, Laufzeit {(DateTime.Now - proc.StartTime).TotalSeconds:0.0} s");
+            zeiten.Add("--- Leistungstest:\n  " + Leistung.AlsText(befunde).Replace("\r\n", "\n").Replace("\n", "\n  "));
+            DlgShot(new DiagnoseDialog(befunde), "18_leistungstest");
             File.WriteAllText(Path.Combine(dir, "selbsttest_ok.txt"), "" + $"Selbsttest bestanden: {Path.GetFileName(c.S("PdfPfad"))} ({new FileInfo(c.S("PdfPfad")).Length} Bytes), PDF-Prüfwert {c.S("PdfHash")}\nReaktionszeiten (inkl. Bildaufbau, jeweils erster Aufruf):\n  " + string.Join("\n  ", zeiten) + "\n");
             Db.CloseDb();
             return 0;

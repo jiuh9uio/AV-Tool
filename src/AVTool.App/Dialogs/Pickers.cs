@@ -104,44 +104,46 @@ public class NumDialog : DialogBase
     }
 }
 
-/// <summary>Systemdiagnose: zeigt, ob Windows das Programm grafikbeschleunigt zeichnet, welche Touch-Verarbeitung aktiv ist
-/// und welche Bedienaktionen auffaellig lange gedauert haben.</summary>
+/// <summary>Leistungstest: misst auf dem Gerät Arbeitsspeicher, Prozessorlast, Grafik, Bildaufbau, Datenträger und
+/// bremsende Windows-Dienste - mit Ampel, Erklärung in einfachen Worten und Abhilfe per Antippen.</summary>
 public class DiagnoseDialog : DialogBase
 {
-    public static string ZeigerDatei => System.IO.Path.Combine(App.DataDir(), "zeigereingabe.an");
-
-    public DiagnoseDialog() : base("Systemdiagnose", 860, 600)
+    public DiagnoseDialog(List<Befund>? befunde = null) : base("Leistungstest", 940, 620)
     {
-        var tier = RenderCapability.Tier >> 16;
-        var zeiger = System.IO.File.Exists(ZeigerDatei);
-        var src = PresentationSource.FromVisual(Application.Current.MainWindow);
-        var dpi = src?.CompositionTarget != null ? src.CompositionTarget.TransformToDevice.M11 * 100 : 100;
-        var z = new List<string>
+        befunde ??= Leistung.Messen();
+        var sp = new StackPanel();
+        int probleme = befunde.Count(b => b.Ampel == "PROBLEM"), achtung = befunde.Count(b => b.Ampel == "ACHTUNG");
+        var kopf = Ui.Text(probleme > 0 ? $"{probleme} Ursache(n) gefunden, die das Programm auf diesem Gerät bremsen."
+            : achtung > 0 ? $"{achtung} Punkt(e) können das Programm auf diesem Gerät bremsen."
+            : "Auf diesem Gerät wurde nichts gefunden, was das Programm bremst.", "H2");
+        sp.Children.Add(kopf);
+        foreach (var b in befunde.OrderBy(b => b.Ampel switch { "PROBLEM" => 0, "ACHTUNG" => 1, "GUT" => 2, _ => 3 }))
         {
-            "GRAFIK",
-            tier == 2 ? "  Grafikbeschleunigung: voll (Stufe 2) – in Ordnung."
-            : tier == 1 ? "  Grafikbeschleunigung: nur teilweise (Stufe 1) – Grafiktreiber aktualisieren."
-            : "  Grafikbeschleunigung: KEINE (Stufe 0) – Windows zeichnet das Programm per Software. Das ist die wahrscheinlichste Ursache für träge Bedienung: Grafiktreiber installieren/aktualisieren; nicht über Remotedesktop bedienen.",
-            $"  Bildschirm: {SystemParameters.PrimaryScreenWidth * dpi / 100:0} × {SystemParameters.PrimaryScreenHeight * dpi / 100:0} Pixel, Skalierung {dpi:0} %",
-            $"  Energiesparmodus kann die Darstellung drosseln: {(SystemParameters.PowerLineStatus == PowerLineStatus.Offline ? "Gerät läuft im Akkubetrieb" : "Gerät hängt am Netz")}",
-            "",
-            "TOUCH-EINGABE",
-            "  Wartezeit »Gedrückthalten«, Wischgesten und Tipp-Animation: abgeschaltet (Schaltflächen reagieren sofort).",
-            $"  Verarbeitung: {(zeiger ? "Windows-Zeigereingabe (neu)" : "Standard")}. Umschalten mit der Schaltfläche unten; wirkt nach Neustart des Programms.",
-            "  Hinweis: Die Windows-Zeigereingabe kann auf manchen Geräten flüssiger reagieren. Sie wurde nicht auf Ihrem Gerät erprobt – bitte danach die Unterschrift mit Stift und Finger testen und bei Problemen zurückschalten.",
-            "",
-            $"LANGSAME AKTIONEN (ab 0,12 s, seit Programmstart: {Ui.LangsameAktionen.Count})",
-        };
-        z.AddRange(Ui.LangsameAktionen.Count == 0 ? new[] { "  Keine – die Programmlogik reagiert schnell. Wirkt die Bedienung trotzdem träge, liegt es an Grafik oder Touch-Eingabe (siehe oben)." } : Enumerable.Reverse(Ui.LangsameAktionen).Take(60).Select(x => "  " + x));
-        z.Add("");
-        z.Add("Vollständiges Protokoll: " + System.IO.Path.Combine(App.DataDir(), "leistung.log"));
-        SetBody(new TextBox { Text = string.Join(Environment.NewLine, z), IsReadOnly = true, Style = Ui.Style("Area"), FontSize = 14.5 });
-        Buttons.Children.Add(Ui.Btn(zeiger ? "Touch: zurück auf Standard" : "Touch: Windows-Zeigereingabe testen", () =>
-        {
-            if (zeiger) System.IO.File.Delete(ZeigerDatei); else System.IO.File.WriteAllText(ZeigerDatei, "1");
-            Ui.Info("Gespeichert. Bitte das Programm beenden und neu starten.");
-            Ok();
-        }, "BtnGhost", 300));
+            var zeile = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+            var chip = Ui.Chip(b.Ampel switch { "PROBLEM" => "Problem", "ACHTUNG" => "Achtung", "GUT" => "Gut", _ => "Info" },
+                Ui.StufeBrush(b.Ampel switch { "PROBLEM" => "ROT", "ACHTUNG" => "ORANGE", "GUT" => "GRUEN", _ => "GRAU" }));
+            chip.Width = 78; chip.Margin = new Thickness(0, 2, 12, 0); chip.VerticalAlignment = VerticalAlignment.Top;
+            zeile.Children.Add(chip);
+            if (b.Fix.Length > 0)
+            {
+                var fix = b.Fix;
+                var btn = Ui.Btn(b.FixText, () => { var m = Leistung.Anwenden(fix); if (m.Length > 0) Ui.Info(m); Ok(); }, b.Ampel is "PROBLEM" or "ACHTUNG" ? "BtnPrimary" : null);
+                btn.MinHeight = 44; btn.FontSize = 14; btn.VerticalAlignment = VerticalAlignment.Top; btn.Margin = new Thickness(12, 0, 0, 0);
+                DockPanel.SetDock(btn, Dock.Right);
+                zeile.Children.Add(btn);
+            }
+            var t = new StackPanel();
+            t.Children.Add(new TextBlock { Text = b.Titel + ":  " + b.Wert, FontSize = 15.5, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+            t.Children.Add(new TextBlock { Text = b.Text, FontSize = 13.5, Foreground = Ui.Brush("InkSoft"), TextWrapping = TextWrapping.Wrap });
+            zeile.Children.Add(t);
+            sp.Children.Add(zeile);
+        }
+        var langsam = Ui.LangsameAktionen.Count == 0 ? "Seit Programmstart hat keine Bedienaktion länger als 0,12 Sekunden gerechnet."
+            : $"Aktionen über 0,12 Sekunden seit Programmstart ({Ui.LangsameAktionen.Count}):\n" + string.Join("\n", Enumerable.Reverse(Ui.LangsameAktionen).Take(25));
+        sp.Children.Add(Ui.Text(langsam, "Hint"));
+        SetBody(Ui.Scroll(sp));
+        var text = Leistung.AlsText(befunde) + Environment.NewLine + langsam;
+        Buttons.Children.Add(Ui.Btn("Ergebnis kopieren", () => { Clipboard.SetText(text); Ui.Info("Das Ergebnis liegt in der Zwischenablage und kann in eine Nachricht eingefügt werden."); }, "BtnGhost", 200));
         Buttons.Children.Add(Ui.Btn("Schließen", Ok, "BtnPrimary", 160));
     }
 }

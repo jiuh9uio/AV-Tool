@@ -100,6 +100,7 @@ public static class Db
     /// <summary>Führt eine SQL-Anweisung aus (Parameter als ?). Liefert die Zahl der betroffenen Zeilen.</summary>
     public static int Execute(string sql, params object?[] args)
     {
+        if (sql.Contains("tblConfig", StringComparison.OrdinalIgnoreCase) || sql.StartsWith("ROLLBACK", StringComparison.OrdinalIgnoreCase)) _cfg = null;
         using var c = Cmd(sql, args);
         return c.ExecuteNonQuery();
     }
@@ -161,6 +162,7 @@ public static class Db
         }
         _con = null;
         _path = null;
+        _cfg = null;
     }
 
     private static void CreateTable(string tbl)
@@ -435,10 +437,21 @@ public static class Db
     public static bool HasField(string tbl, string feld) => Cols(tbl).Any(c => string.Equals(c.Name, feld, StringComparison.OrdinalIgnoreCase));
 
     // ---------------------------------------------------------------- Konfiguration
+    private static Dictionary<string, string>? _cfg;
+
+    /// <summary>Konfigurationswert; die Werte werden im Arbeitsspeicher gehalten und bei jeder Änderung an tblConfig neu gelesen.</summary>
     public static string Cfg(string key)
     {
-        var v = Scalar("SELECT Wert FROM tblConfig WHERE Schluessel = ?", key);
-        return v == null ? "" : Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        if (_cfg == null)
+        {
+            var d = new Dictionary<string, string>(StringComparer.Ordinal);
+            using var c = Cmd("SELECT Schluessel, Wert FROM tblConfig", Array.Empty<object?>());
+            using var r = c.ExecuteReader();
+            while (r.Read())
+                d[r.GetString(0)] = r.IsDBNull(1) ? "" : Convert.ToString(r.GetValue(1), System.Globalization.CultureInfo.InvariantCulture) ?? "";
+            _cfg = d;
+        }
+        return _cfg.TryGetValue(key, out var w) ? w : "";
     }
 
     public static double CfgN(string key) => Util.ToNum(Cfg(key));
