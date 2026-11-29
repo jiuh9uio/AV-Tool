@@ -14,7 +14,7 @@ public class ArtikelPage : UserControl
     private readonly TextBlock _titel = Ui.Text("", "H2");
     private string _kat = "";
     private bool _fuellen;
-    public int Count => _liste.Items.Count;
+    public int Count => _liste.Items.Cast<ListBoxItem>().Count(i => i.IsEnabled);
 
     public ArtikelPage()
     {
@@ -72,7 +72,7 @@ public class ArtikelPage : UserControl
             _bereiche.Items.Add(new ListBoxItem { Content = dp, Tag = tag, HorizontalContentAlignment = HorizontalAlignment.Stretch, IsSelected = tag == _kat });
         }
         B("Alle Artikel", "", alle.Count);
-        foreach (var k in Catalog.Kategorien) B(k, k, alle.Count(r => r.S("Kategorie") == k));
+        foreach (var k in Setup.Kategorien()) B(k, k, alle.Count(r => r.S("Kategorie") == k));
         _fuellen = false;
         FillListe();
     }
@@ -104,12 +104,15 @@ public class ArtikelPage : UserControl
             g.Children.Add(e);
             _liste.Items.Add(new ListBoxItem { Content = g, Tag = r.I("ID"), HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(12, 9, 12, 9) });
         }
+        if (_liste.Items.Count == 0)
+            _liste.Items.Add(new ListBoxItem { IsEnabled = false, Content = Ui.Text(_kat.Length == 0 ? "Noch keine Artikel. Tippen Sie oben rechts auf »＋ Neuer Artikel«." : "In diesem Bereich gibt es noch keine Artikel. Tippen Sie auf »＋ Neuer Artikel«.", "Hint"), Padding = new Thickness(12, 16, 12, 16) });
         _fuellen = false;
     }
 
     public void Bearbeiten(int id)
     {
         Security.Require("KATALOG_PFLEGEN");
+        if (id == 0 && Setup.Kategorien().Count == 0) throw new AppError("Bitte zuerst unter Einstellungen > »Was rechne ich ab?« antippen, was Sie anbieten.");
         if (new ArtikelDialog(id, _kat).ShowDialog() == true) Fill();
     }
 }
@@ -119,11 +122,13 @@ public class ArtikelDialog : DialogBase
 {
     private readonly Row _r;
     private readonly TextBox _name = new(), _beschr = new();
-    private readonly ComboBox _kat = Ui.Combo(Catalog.Kategorien), _gang = Ui.Combo(new[] { "" }.Concat(Catalog.Gaenge));
+    private readonly ComboBox _kat = Ui.Combo(Setup.Kategorien()), _gang = Ui.Combo(new[] { "" }.Concat(Catalog.Gaenge));
     private readonly NumField _preis = new() { Titel = "Preis in Euro", Einheit = "€" }, _kosten = new() { Titel = "Eigene Kosten je Einheit in Euro", Einheit = "€" };
     private readonly ChoiceGroup _art = new(("B", "inkl. MwSt."), ("N", "netto"));
     private readonly ChoiceGroup _ust = new(("7", "7 %"), ("19", "19 %"), ("0", "0 %"));
-    private readonly ChoiceGroup _einheit = new(("Person", "Person"), ("Stück", "Stück"), ("Stunde", "Stunde"), ("Pauschal", "Pauschal"));
+    private readonly ChoiceGroup _einheit = Setup.Hat("STUNDEN")
+        ? new(("Person", "Person"), ("Stück", "Stück"), ("Stunde", "Stunde"), ("Pauschal", "Pauschal"))
+        : new(("Person", "Person"), ("Stück", "Stück"), ("Pauschal", "Pauschal"));
     private readonly ChoiceGroup _kost = new(("", "normal"), ("vegetarisch", "vegetarisch"), ("vegan", "vegan"));
     private readonly CheckBox _schnell = new() { Content = "In der Schnellwahl zeigen" }, _aktiv = new() { Content = "Aktiv (wird angeboten)" };
     private readonly Stepper _mind = new() { Titel = "Mindestmenge" };
@@ -133,7 +138,7 @@ public class ArtikelDialog : DialogBase
     public ArtikelDialog(int id, string kategorie = "", string gang = "") : base(id == 0 ? "Neuer Artikel" : "Artikel ändern", 900)
     {
         _r = id == 0
-            ? new Row { ["Kategorie"] = kategorie.Length > 0 ? kategorie : "Speisen", ["Gang"] = gang, ["UStSatz"] = 19.0, ["Einheit"] = "Person", ["Aktiv"] = 1, ["Mindestmenge"] = 1, ["Mindestmarge"] = Db.CfgN("POL_MIN_MARGE") }
+            ? new Row { ["Kategorie"] = kategorie.Length > 0 ? kategorie : Setup.Kategorien().FirstOrDefault() ?? "Speisen", ["Gang"] = gang, ["UStSatz"] = 19.0, ["Einheit"] = "Person", ["Aktiv"] = 1, ["Mindestmenge"] = 1, ["Mindestmarge"] = Db.CfgN("POL_MIN_MARGE") }
             : Catalog.GetItem(id);
         var sp = new StackPanel();
         var p = new WrapPanel();
@@ -156,7 +161,7 @@ public class ArtikelDialog : DialogBase
         _schnell.Margin = new Thickness(0, 0, 30, 0);
         sw.Children.Add(_schnell); sw.Children.Add(_aktiv);
         sp.Children.Add(sw);
-        _mehr.Children.Add(Ui.Field("Eigene Kosten je Einheit (intern)", _kosten, 300));
+        if (Setup.Hat("KALKULATION")) _mehr.Children.Add(Ui.Field("Eigene Kosten je Einheit (intern)", _kosten, 300));
         _mehr.Children.Add(Ui.Field("Mindestmenge", _mind, 230));
         _mehr.Margin = new Thickness(0, 10, 0, 0);
         sp.Children.Add(_mehr);
@@ -164,6 +169,7 @@ public class ArtikelDialog : DialogBase
 
         _name.Text = _r.S("Bezeichnung");
         _beschr.Text = _r.S("Beschreibung");
+        if (!_kat.Items.Contains(_r.S("Kategorie"))) _kat.Items.Add(_r.S("Kategorie"));
         Ui.SetCombo(_kat, _r.S("Kategorie"));
         Ui.SetCombo(_gang, _r.S("Gang"));
         var ust = _r.N("UStSatz");

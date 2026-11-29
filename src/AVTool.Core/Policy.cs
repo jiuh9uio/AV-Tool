@@ -20,17 +20,18 @@ public static class Policy
         var c = Pricing.Calculate(vid);
         string typ = Nz(k.Get("Typ"), "B2C");
 
-        if (v.N("Personen") >= Db.CfgN("POL_VERTRAGSPFLICHT_AB_PERSONEN") && Contract.SignedContractId(vid) == 0)
+        if (Db.CfgN("POL_VERTRAGSPFLICHT_AB_PERSONEN") > 0 && v.N("Personen") >= Db.CfgN("POL_VERTRAGSPFLICHT_AB_PERSONEN") && Contract.SignedContractId(vid) == 0)
             Add("VERTRAGSPFLICHT", "WARN", $"Ab {N(Db.CfgN("POL_VERTRAGSPFLICHT_AB_PERSONEN"))} Personen ist ein unterzeichneter Vertrag verpflichtend.");
-        if (v.N("Exklusiv") == 1 && v.N("Mindestumsatz") < Db.CfgN("POL_MINDESTUMSATZ_EXKLUSIV"))
+        if (Setup.Hat("MINDESTUMSATZ") && v.N("Exklusiv") == 1 && v.N("Mindestumsatz") < Db.CfgN("POL_MINDESTUMSATZ_EXKLUSIV"))
             Add("MINDESTUMSATZ_EXKLUSIV", "BLOCK", $"Exklusive Raumnutzung erfordert einen Mindestumsatz von mindestens {FmtEuro(Db.CfgN("POL_MINDESTUMSATZ_EXKLUSIV"))} netto (vereinbart: {FmtEuro(v.N("Mindestumsatz"))}).");
-        if ((v.N("Personen") >= Db.CfgN("POL_ANZAHLUNG_PFLICHT_AB_PERSONEN") || t.N("Brutto") >= Db.CfgN("POL_ANZAHLUNG_PFLICHT_AB_UMSATZ"))
+        double anzP = Db.CfgN("POL_ANZAHLUNG_PFLICHT_AB_PERSONEN"), anzU = Db.CfgN("POL_ANZAHLUNG_PFLICHT_AB_UMSATZ");
+        if (((anzP > 0 && v.N("Personen") >= anzP) || (anzU > 0 && t.N("Brutto") >= anzU))
             && v.N("AnzahlungProzent") <= 0)
             Add("ANZAHLUNG_PFLICHT", "BLOCK", $"Für Großveranstaltungen (ab {N(Db.CfgN("POL_ANZAHLUNG_PFLICHT_AB_PERSONEN"))} Personen oder {FmtEuro(Db.CfgN("POL_ANZAHLUNG_PFLICHT_AB_UMSATZ"))} Auftragswert) ist eine Anzahlung verpflichtend.");
-        if ((v.N("Sonderoeffnung") == 1 || c.N("SonderStunden") >= 0.5) && t.N("NettoSonder") <= 0)
+        if (Setup.Hat("SONDEROEFFNUNG") && (v.N("Sonderoeffnung") == 1 || c.N("SonderStunden") >= 0.5) && t.N("NettoSonder") <= 0)
             Add("SONDEROEFFNUNG_ZUSCHLAG", "BLOCK", $"Die Veranstaltung liegt {FmtNum(c.N("SonderStunden"), 1)} Std. außerhalb der Öffnungszeit; der Zuschlag für Sonderöffnungszeiten "
                                                     + $"({FmtEuro(Db.CfgN("POL_SONDEROEFFNUNG_ZUSCHLAG_STUNDE"))} je Stunde) fehlt.");
-        if (c.S("Bewertung") != "RENTABEL" && c.S("Bewertung") != "OFFEN")
+        if (Setup.Hat("KALKULATION") && c.S("Bewertung") != "RENTABEL" && c.S("Bewertung") != "OFFEN")
             Add("MINDEST_DB", "BLOCK", $"Deckungsbeitrag {FmtPct(c.N("DBQuote"))} unterschreitet den Mindestdeckungsbeitrag von {FmtPct(c.N("ZielQuote"))} (Fehlbetrag {FmtEuro(c.N("Fehlbetrag"))}).");
         if (v.N("RabattProzent") >= Db.CfgN("POL_RABATT_GENEHMIGUNG_AB") && v.N("RabattProzent") > 0 && !v.B("RabattGenehmigtVon"))
             Add("RABATT_GENEHMIGUNG", "BLOCK", $"Rabatt von {FmtPct(v.N("RabattProzent"))} erfordert die Genehmigung der Geschäftsführung.");

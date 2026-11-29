@@ -46,6 +46,36 @@ public partial class MainWindow : Window
         Show(new DashboardPage(this));
     }
 
+    /// <summary>Einrichtung Schritt für Schritt (volle Breite); danach Artikel & Preise.</summary>
+    public void ShowEinrichtung(int schritt = 0)
+    {
+        Security.Require("RICHTLINIEN");
+        var p = new EinrichtungPage(() => { _nav["katalog"].IsChecked = true; Show(new ArtikelPage()); });
+        Show(p, false);
+        if (schritt > 0) p.Show(schritt);
+    }
+
+    /// <summary>Neu einrichten / zurücksetzen.</summary>
+    public void Zuruecksetzen()
+    {
+        Security.Require("RICHTLINIEN");
+        var d = new ResetDialog();
+        if (d.ShowDialog() != true) return;
+        if (d.Wahl == "BEISPIELE")
+        {
+            if (!Ui.Ask("Alle Beispielartikel, Beispielräume, Beispielregeln und voreingestellten Zahlen werden entfernt. Vorher wird automatisch eine Datensicherung erstellt.\n\nJetzt entfernen?")) return;
+            Backup.BackupNow();
+            Ui.Info(Setup.BeispieleEntfernen());
+        }
+        else if (d.Wahl == "NEU")
+        {
+            if (!Ui.Ask("Wirklich komplett neu beginnen?\n\nVorgänge, Kunden und PINs sind danach nicht mehr im Programm. Die bisherige Datenbank bleibt als Datei im Datenordner erhalten.")) return;
+            var alt = App.NeuBeginnen();
+            Ui.Info("Neue, leere Datenbank angelegt. Sie sind als Administrator angemeldet (PIN 0000 – bitte ändern).\n\nBisherige Datenbank: " + alt);
+        }
+        ShowEinrichtung();
+    }
+
     public void ShowTable(string tbl, string titel, string recht, string filterFeld = "", string filterWert = "") =>
         Show(new TablePage(tbl, titel, recht, filterFeld, filterWert, () => Show(new SettingsPage(this))));
 

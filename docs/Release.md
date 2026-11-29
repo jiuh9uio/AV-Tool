@@ -8,6 +8,15 @@ kein Excel, kein Browser, kein Server, kein .NET erforderlich.
 - Windows meldet beim ersten Start möglicherweise einen unbekannten Herausgeber (die EXE ist nicht signiert):
   „Weitere Informationen" > „Trotzdem ausführen".
 
+### Neu in 2.2.0
+- **Von Grund auf einrichten:** Neuinstallationen beginnen leer. Die Einrichtung fragt Schritt für Schritt
+  (Betrieb, Angebot, Räume, Zahlung, Absage). Unter „Einstellungen > Einrichtung / Zurücksetzen" lassen sich alle
+  Beispielwerte entfernen oder komplett neu beginnen (die bisherige Datenbank bleibt als Datei erhalten).
+- **Nur was Sie abrechnen:** Raummiete, Mindestumsatz, Stundenabrechnung, Sonderöffnungszuschlag, Hotel, No-Show
+  und interne Kalkulation sind einzeln abschaltbar und verschwinden dann aus Programm und Vertrag.
+- **Ablauf wie ein Konfigurator:** Kunde → Veranstaltung → Gäste → Leistungen → Konditionen → Vertrag → Unterschrift,
+  immer mit „Zurück/Weiter".
+
 ### Neu in 2.1.0
 - **Einfacher:** nur noch vier Menüpunkte (Übersicht, Vorgänge, Artikel & Preise, Einstellungen) und vier Schritte
   im Vorgang (Absprache, Leistungen, Vertrag, Unterschrift). Seltenes liegt unter „Einstellungen".

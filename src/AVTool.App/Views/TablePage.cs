@@ -248,8 +248,11 @@ public class SettingsPage : UserControl
             wp.Children.Add(c);
         }
         Gruppe("Das Wichtigste", "Diese Angaben richten Sie einmal ein.");
+        Tile("Einrichtung / Zurücksetzen", "Schritt für Schritt einrichten, Beispielwerte entfernen oder komplett neu beginnen", main.Zuruecksetzen);
         Tile("Firma und Briefpapier", "Name, Anschrift, Vertreter, Register, Bank, Logo für Verträge", () => main.ShowTable("tblConfig", "Firmenstammdaten", "RICHTLINIEN", "Gruppe", "Firma"));
-        Tile("Räume", "Kapazitäten und Alternativumsätze", () => main.ShowTable("tblRaeume", "Räume", "RICHTLINIEN"));
+        Tile("Räume", "Name und höchste Personenzahl", () => main.ShowEinrichtung(2));
+        Tile("Was rechne ich ab?", "Angebot ein- und ausschalten: Raummiete, Mindestumsatz, Stunden, Hotel, Kalkulation …", () => main.ShowEinrichtung(1));
+        Tile("Zahlung und Absage", "Zahlungsziel, Anzahlung, Personenmeldung, Stornostaffel", () => main.ShowEinrichtung(3));
         Tile("E-Mail", "Versandweg, Absender, Kopie-Adresse, SMTP-Server", () => main.ShowTable("tblConfig", "E-Mail-Einstellungen", "RICHTLINIEN", "Gruppe", "EMail"));
         Tile("SMTP-Passwort", "Sicher in der Windows-Anmeldeinformationsverwaltung speichern", () =>
         {
@@ -281,6 +284,7 @@ public class SettingsPage : UserControl
             else if (Ui.Ask($"{n} Kundendatensatz/-sätze mit abgelaufener Aufbewahrungsfrist gefunden. Personenbezogene Daten jetzt unwiderruflich anonymisieren?"))
                 Ui.Info($"{Agreement.AnonymisiereAbgelaufene(true)} Datensätze anonymisiert. Zugehörige Dokumente bitte gesondert löschen.");
         });
+        //RECHT_KACHEL
         Tile("Systemdiagnose", "Wenn das Programm träge wirkt: Grafik, Touch-Eingabe und langsame Aktionen prüfen", () => new DiagnoseDialog().ShowDialog());
         var foot = Ui.Text("Datenbank: " + Db.Path, "Hint");
         DockPanel.SetDock(foot, Dock.Bottom);

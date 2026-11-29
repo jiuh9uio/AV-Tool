@@ -44,6 +44,7 @@ public static class Pricing
     /// <summary>Stunden der Veranstaltung außerhalb der regulären Öffnungszeit.</summary>
     public static double SonderStunden(object? beginn, object? ende)
     {
+        if (!Setup.Hat("SONDEROEFFNUNG")) return 0.0;
         int a = TimeMin(beginn), b = TimeMin(ende);
         int o1 = TimeMin(Db.Cfg("KALK_OEFFNUNG_VON")), o2 = TimeMin(Db.Cfg("KALK_OEFFNUNG_BIS"));
         if (a < 0 || b < 0 || o1 < 0 || o2 < 0) return 0.0;

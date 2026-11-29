@@ -86,8 +86,26 @@ public class VorgangPage : UserControl
             _tabs.Add(rb);
         }
         foreach (var i in new[] { 4, 2 }) { _tabs[i].FontSize = 14; _tabs[i].Opacity = 0.85; DockPanel.SetDock(_tabs[i], Dock.Right); bar.Children.Add(_tabs[i]); }
-        foreach (var i in new[] { 0, 1, 3, 5 }) bar.Children.Add(_tabs[i]);
+        for (var i = 0; i < Ablauf.Length; i++)
+        {
+            var idx = i;
+            var rb = new RadioButton { Content = $"{i + 1}  {Ablauf[i].Titel}", Style = Ui.Style("Pill"), GroupName = "flow" + vid };
+            rb.Click += (_, _) => Ui.Guard(() => Go(idx));
+            _flow.Add(rb);
+            bar.Children.Add(rb);
+        }
         DockPanel.SetDock(bar, Dock.Top);
+        // Fusszeile: immer Zurueck / Weiter
+        var fuss = new DockPanel { Margin = new Thickness(24, 0, 16, 14), LastChildFill = false };
+        _weiter = Ui.Btn("Weiter", () => Go(Math.Min(Ablauf.Length - 1, _schritt + 1)), "BtnPrimary", 220);
+        DockPanel.SetDock(_weiter, Dock.Right);
+        fuss.Children.Add(_weiter);
+        _zurueck = Ui.Btn("Zurück", () => Go(_tab is 2 or 4 ? _schritt : Math.Max(0, _schritt - 1)), null, 150);
+        DockPanel.SetDock(_zurueck, Dock.Right);
+        fuss.Children.Add(_zurueck);
+        fuss.Children.Add(_fussHinweis);
+        DockPanel.SetDock(fuss, Dock.Bottom);
+        root.Children.Add(fuss);
         root.Children.Add(bar);
         _host.Margin = new Thickness(24, 0, 24, 18);
         root.Children.Add(_host);
@@ -95,6 +113,42 @@ public class VorgangPage : UserControl
         Background = Ui.Brush("Canvas");
         Ensure(0);
         ShowTab(0);
+    }
+
+    // Ablauf: (Titel, Reiter, Schritt der Absprache)
+    private static readonly (string Titel, int Tab, int Step)[] Ablauf =
+    {
+        ("Kunde", 0, 0), ("Veranstaltung", 0, 1), ("Gäste", 0, 2), ("Leistungen", 1, 0), ("Konditionen", 0, 3), ("Vertrag", 3, 0), ("Unterschrift", 5, 0),
+    };
+    private readonly List<RadioButton> _flow = new();
+    private readonly TextBlock _fussHinweis = new() { FontSize = 14, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+    private Button _weiter = new(), _zurueck = new();
+    private int _schritt;
+
+    /// <summary>Springt zu einem Schritt des Ablaufs.</summary>
+    public void Go(int i)
+    {
+        var (_, tab, step) = Ablauf[i];
+        if (tab == 0)
+        {
+            if (_tab == 0) ShowStep(step);
+            else { _step = step; ShowTab(0); }
+        }
+        else ShowTab(tab);
+    }
+
+    private void MarkFlow()
+    {
+        var i = Array.FindIndex(Ablauf, a => a.Tab == _tab && (a.Tab != 0 || a.Step == _step));
+        foreach (var rb in _flow) rb.IsChecked = false;
+        foreach (var t in new[] { 2, 4 }) _tabs[t].IsChecked = _tab == t;
+        if (i >= 0) { _schritt = i; _flow[i].IsChecked = true; }
+        _weiter.Visibility = i >= 0 && i < Ablauf.Length - 1 ? Visibility.Visible : Visibility.Hidden;
+        _weiter.Content = i >= 0 && i < Ablauf.Length - 1 ? "Weiter:  " + Ablauf[i + 1].Titel : "Weiter";
+        _zurueck.Visibility = i > 0 || _tab is 2 or 4 ? Visibility.Visible : Visibility.Hidden;
+        var fehlt = Setup.Offen();
+        _fussHinweis.Text = fehlt.Count > 0 && Security.Can("INTERN_SEHEN") ? "Noch einrichten: " + string.Join(", ", fehlt) : "";
+        _fussHinweis.Foreground = Ui.Brush("Warn");
     }
 
     /// <summary>Baut einen Reiter erst auf, wenn er gebraucht wird (schnelleres Oeffnen des Vorgangs).</summary>
@@ -128,7 +182,8 @@ public class VorgangPage : UserControl
         var intern = Security.Can("INTERN_SEHEN");
         _btnKmode.Content = "Kundenmodus: " + (Security.Kundenmodus ? "EIN" : "AUS");
         _btnKmode.Style = Ui.Style(Security.Kundenmodus ? "BtnGold" : "BtnBase");
-        _tabs[2].Visibility = _tabs[4].Visibility = intern ? Visibility.Visible : Visibility.Collapsed;
+        _tabs[4].Visibility = intern ? Visibility.Visible : Visibility.Collapsed;
+        _tabs[2].Visibility = intern && Setup.Hat("KALKULATION") ? Visibility.Visible : Visibility.Collapsed;
         foreach (var e in _intern) e.Visibility = intern ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -155,6 +210,7 @@ public class VorgangPage : UserControl
             catch { _tabs[0].IsChecked = true; throw; }
         }
         if ((idx is 2 or 4) && !Security.Can("INTERN_SEHEN")) idx = 1;
+        if (idx == 2 && !Setup.Hat("KALKULATION")) idx = 1;
         Ensure(idx);
         _tab = idx;
         _tabs[idx].IsChecked = true;
@@ -169,6 +225,7 @@ public class VorgangPage : UserControl
             case 5: RefreshAbschluss(); break;
         }
         RefreshHeader();
+        MarkFlow();
     }
 
     private void ClosePage()
@@ -266,12 +323,12 @@ public class VorgangPage : UserControl
         F(p, "Beginn", "v", "Beginn", Zeit(), 130);
         F(p, "Ende", "v", "Ende", Zeit(), 130);
         F(p, "Raum / Bereich", "v", "RaumID", Ui.Combo(new[] { "" }.Concat(raeume)), 260);
-        F(p, "Exklusive Raumnutzung", "v", "Exklusiv", new CheckBox(), 280);
+        F(p, "Exklusive Raumnutzung", "v", "Exklusiv", new CheckBox(), 280, "A:RAUMMIETE|MINDESTUMSATZ");
         F(p, "Aufbau ab", "v", "AufbauAb", Zeit(), 130, "AUFBAU");
         F(p, "Abbau bis", "v", "AbbauBis", Zeit(), 130, "AUFBAU");
         s2.Children.Add(Section("Wann und wo?", null, p));
         p = new WrapPanel();
-        F(p, "Betrieb außerhalb der Öffnungszeiten", "v", "Sonderoeffnung", new CheckBox(), 360);
+        F(p, "Betrieb außerhalb der Öffnungszeiten", "v", "Sonderoeffnung", new CheckBox(), 360, "A:SONDEROEFFNUNG");
         F(p, "Externe Dienstleister (DJ, Band, Fotograf …)", "v", "Fremddienstleister", new CheckBox(), 400);
         F(p, "Musik / Tanz", "v", "Musik", new CheckBox(), 220, "MUSIK");
         F(p, "Mitgebrachte Speisen/Getränke gewünscht", "v", "EigeneSpeisen", new CheckBox(), 400);
@@ -298,7 +355,9 @@ public class VorgangPage : UserControl
         F(p, "Hotelzimmer werden benötigt", "v", "HotelBenoetigt", new CheckBox(), 320);
         F(p, "Anzahl Zimmer", "v", "HotelZimmer", Num(), 200);
         F(p, "Nächte", "v", "HotelNaechte", Num(), 200);
-        s3.Children.Add(Section("Übernachtung", null, p));
+        var hotel = Section("Übernachtung", null, p);
+        _gruppen["A:HOTEL"] = new() { hotel };
+        s3.Children.Add(hotel);
 
         // ---- Schritt 4: Wuensche und Konditionen
         var s4 = new StackPanel();
@@ -325,23 +384,7 @@ public class VorgangPage : UserControl
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
         var left = new DockPanel();
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 12) };
-        var namen = new[] { "Auftraggeber", "Veranstaltung", "Gäste & Verpflegung", "Wünsche & Konditionen" };
-        for (var i = 0; i < 4; i++)
-        {
-            var idx = i;
-            var rb = new RadioButton { Content = namen[i], Style = Ui.Style("Choice"), GroupName = "steps" + Vid, MinHeight = 46, Margin = new Thickness(0, 0, 8, 0) };
-            rb.Click += (_, _) => Ui.Guard(() => ShowStep(idx));
-            _steps.Add(rb);
-            bar.Children.Add(rb);
-        }
-        DockPanel.SetDock(bar, Dock.Top);
-        left.Children.Add(bar);
-        var foot = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 10, -8, 0) };
-        foot.Children.Add(Ui.Btn("Zurück", () => ShowStep(Math.Max(0, _step - 1)), null, 130));
-        foot.Children.Add(Ui.Btn("Weiter", () => { if (_step < 3) ShowStep(_step + 1); else ShowTab(1); }, "BtnPrimary", 170));
-        DockPanel.SetDock(foot, Dock.Bottom);
-        left.Children.Add(foot);
+        for (var i = 0; i < 4; i++) _steps.Add(new RadioButton { GroupName = "steps" + Vid });
         left.Children.Add(_stepHost);
         g.Children.Add(left);
         var rc = Ui.Card(Ui.Scroll(_regeln), "Regeln & Hinweise");
@@ -360,6 +403,7 @@ public class VorgangPage : UserControl
         _steps[i].IsChecked = true;
         _stepHost.Content = _stepPages[i];
         RefreshRegeln();
+        if (_tab == 0) MarkFlow();
     }
 
     private void LoadAbsprache()
@@ -407,7 +451,7 @@ public class VorgangPage : UserControl
         var b2b = ((ChoiceGroup)_w[("k", "Typ")]).Value != "B2C";
         foreach (var (g, els) in _gruppen)
             foreach (var el in els)
-                el.Visibility = (g == "B2B" ? b2b : gruppen.Contains(g)) ? Visibility.Visible : Visibility.Collapsed;
+                el.Visibility = (g == "B2B" ? b2b : g.StartsWith("A:") ? g[2..].Split('|').Any(Setup.Hat) : gruppen.Contains(g)) ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void SaveAbsprache()
@@ -509,10 +553,10 @@ public class VorgangPage : UserControl
         }
         Kat("Schnellwahl", "S:");
         Kat("Menü zusammenstellen", "", true);
-        foreach (var gang in Gaenge) Kat(gang, "G:" + gang);
+        if (Setup.Hat("SPEISEN")) foreach (var gang in Gaenge) Kat(gang, "G:" + gang);
         Kat("Alle Leistungen", "", true);
         Kat("Alle anzeigen", "A:");
-        foreach (var k in Catalog.KATEGORIEN) Kat(k, "K:" + k);
+        foreach (var k in Setup.Kategorien()) Kat(k, "K:" + k);
         _kat.SelectedIndex = 0;
         _kat.SelectionChanged += (_, _) => Ui.Guard(RefreshTiles);
         var left = new DockPanel();
@@ -690,7 +734,7 @@ public class VorgangPage : UserControl
         _mu.Text = v.N("Mindestumsatz") > 0 ? $"Vereinbarter Mindestumsatz: {Util.FmtEuro(v.N("Mindestumsatz"))} netto" : "";
         var ns = Pricing.NoShowVorschlag(Vid);
         var aktuell = v.N("NoShowGebuehrPP");
-        if (ns.N("BetragPPNetto") > 0 || aktuell > 0)
+        if (Setup.Hat("NOSHOW") && (ns.N("BetragPPNetto") > 0 || aktuell > 0))
         {
             _noShowCard!.Visibility = Visibility.Visible;
             var vorschlag = b2c ? ns.N("BetragPPBrutto") : ns.N("BetragPPNetto");
@@ -700,7 +744,7 @@ public class VorgangPage : UserControl
                 : $"Vorschlag No-Show-Gebühr: {Util.FmtEuro(vorschlag)} je nicht erschienener Person{(aktuell > 0 ? $" (derzeit {Util.FmtEuro(aktuell)} netto)" : "")}";
         }
         else _noShowCard!.Visibility = Visibility.Collapsed;
-        if (Security.Can("INTERN_SEHEN") && t.N("Anzahl") > 0)
+        if (Security.Can("INTERN_SEHEN") && Setup.Hat("KALKULATION") && t.N("Anzahl") > 0)
         {
             var c = Pricing.Calculate(Vid);
             var text = $"INTERN · {c.S("Bewertung")} · Deckungsbeitrag {Util.FmtEuro(c.N("DB3"))} = {Util.FmtPct(c.N("DBQuote"))} (Ziel {Util.FmtPct(c.N("ZielQuote"))})";

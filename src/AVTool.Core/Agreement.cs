@@ -82,7 +82,7 @@ public static class Agreement
         {
             ["ID"] = NextVorgangsNr(), ["KundeID"] = kundeId, ["Status"] = "Absprache", ["Veranstaltungsart"] = art,
             ["Abschlussort"] = "GESCHAEFTSRAUM", ["Abrechnungsmodell"] = 7, ["ZahlungszielTage"] = Db.CfgN("POL_ZAHLUNGSZIEL_" + typ),
-            ["AnzahlungProzent"] = 0, ["AngebotGueltigBis"] = heute.AddDays((int)Db.CfgN("POL_ANGEBOT_GUELTIG_TAGE")),
+            ["AnzahlungProzent"] = Db.Cfg("POL_ANZAHLUNG_VORBELEGEN") == "1" ? Db.CfgN("POL_ANZAHLUNG_STANDARD_PROZENT") : 0, ["AngebotGueltigBis"] = heute.AddDays((int)Db.CfgN("POL_ANGEBOT_GUELTIG_TAGE")),
             ["AngelegtVon"] = Security.UserName, ["AngelegtAm"] = heute, ["GeaendertAm"] = heute,
         };
         ApplyEventDefaults(d);

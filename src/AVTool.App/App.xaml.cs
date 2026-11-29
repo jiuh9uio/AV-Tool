@@ -56,8 +56,12 @@ public partial class App : Application
         };
         try
         {
-            Db.OpenDb(Path.Combine(DataDir(), "avtool.db"));
+            var pfad = Path.Combine(DataDir(), "avtool.db");
+            var neu = !File.Exists(pfad);
+            Db.OpenDb(pfad);
             Paths.EnsureFolders();
+            if (neu) Setup.BeispieleEntfernen(true);    // Neuinstallation beginnt leer: keine Beispielwerte
+            //RECHT try { LegalKb.SyncFromData(); } catch (Exception ex) { Audit.LogEvent("FEHLER", "Rechtsdatenbank", "", ex.Message); }
         }
         catch (Exception ex)
         {
@@ -72,7 +76,26 @@ public partial class App : Application
         win.Closed += (_, _) => { Db.CloseDb(); Shutdown(0); };
         win.Show();
         if (Security.IsDefaultPin(Security.UserName)) Ui.Info("Sie verwenden noch die Start-PIN 0000. Bitte ändern Sie die PIN unter »Einstellungen > Benutzer und PIN«.");
-        win.Erinnerungen();
+        if (!Setup.Eingerichtet && Security.Can("RICHTLINIEN")) win.ShowEinrichtung();
+        else win.Erinnerungen();
+    }
+
+    /// <summary>Komplett neu beginnen: Sicherung, bisherige Datenbank umbenennen (bleibt erhalten), leere Datenbank anlegen.</summary>
+    public static string NeuBeginnen()
+    {
+        Security.Require("RICHTLINIEN");
+        try { Backup.BackupNow(); } catch { /* die alte Datei bleibt ohnehin erhalten */ }
+        var pfad = Db.Path!;
+        var alt = Path.Combine(Path.GetDirectoryName(pfad)!, $"avtool_bis_{DateTime.Now:yyyy-MM-dd_HHmmss}.db");
+        Db.CloseDb();
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        foreach (var ext in new[] { "-wal", "-shm" }) if (File.Exists(pfad + ext)) File.Delete(pfad + ext);
+        File.Move(pfad, alt);
+        Db.OpenDb(pfad);
+        Paths.EnsureFolders();
+        Setup.BeispieleEntfernen(true);
+        Security.Login("Administrator", "0000");
+        return alt;
     }
 
     private static void Pump()
@@ -186,6 +209,15 @@ public partial class App : Application
             }
             win.Show(new SettingsPage(win));
             Shot("14_einstellungen");
+            schritt = "Einrichtung";
+            DlgShot(new ResetDialog(), "15_neu_einrichten");
+            var bericht = Setup.BeispieleEntfernen();
+            if (Db.AllRows("tblKatalog").Any(r => r.N("Aktiv") == 1) || Setup.Eingerichtet) throw new Exception("Beispielwerte nicht entfernt: " + bericht);
+            win.ShowEinrichtung();
+            var ep = (EinrichtungPage)win.Current!;
+            for (var i = 0; i < 6; i++) { var nr = i; Messen("Einrichtung Schritt " + (i + 1), () => ep.Show(nr)); Shot("16_einrichtung_" + (i + 1)); }
+            win.Show(new ArtikelPage());
+            Shot("17_artikel_leer");
             var login = new PinDialog("Anmeldung", null, true);
             login.Show(); Pump();
             Ui.Shot((FrameworkElement)login.Content, Path.Combine(shots, "00_anmeldung.png"));

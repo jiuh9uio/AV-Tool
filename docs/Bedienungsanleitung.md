@@ -29,6 +29,30 @@ Linke Leiste: **Neue Absprache**, Übersicht, Vorgänge, **Artikel & Preise**, E
 Auswahl (Stunde/Minuten, Kalender bzw. Ziffernblock). Die Bildschirmtastatur erscheint nur noch bei Textfeldern
 wie Name oder Anschrift.
 
+## Einrichtung – von Grund auf
+
+Eine neu installierte Version beginnt **leer**: keine Beispielartikel, keine Beispielräume, keine voreingestellten
+Stornostaffeln, Löhne oder Zuschläge. Beim ersten Start führt die **Einrichtung** in sechs Schritten durch alles
+Nötige – jede Frage wird angetippt:
+
+1. **Ihr Betrieb** – Name, Anschrift, Vertreter, Bank (erscheint im Vertrag).
+2. **Was rechnen Sie ab?** – Speisen, Getränke, Raummiete, Mindestumsatz, Technik/Deko/Personal, Fremdleistungen,
+   Hotelzimmer, Abrechnung nach Stunden, Zuschlag außerhalb der Öffnungszeit, No-Show-Gebühr, interne Kalkulation.
+   Was nicht angetippt ist, erscheint nirgends im Programm und in keinem Vertrag.
+3. **Räume** – Name und höchste Personenzahl.
+4. **Zahlung** – Zahlungsziel, Anzahlung, Frist für die verbindliche Personenzahl, Kinderpreise, Korkgeld.
+5. **Absage** – keine Pauschalen oder eine eigene Staffel (Tage vorher → Prozent).
+6. **Fertig** – Zusammenfassung; danach Artikel anlegen.
+
+Was nicht eingerichtet ist, lässt der Vertrag weg (z. B. ohne Stornostaffel keine Stornoklausel – es gilt dann die
+gesetzliche Regelung). Die Einrichtung lässt sich jederzeit wieder öffnen: **Einstellungen > Einrichtung / Zurücksetzen**.
+
+**Zurücksetzen** (dieselbe Kachel) bietet drei Möglichkeiten:
+- *Einrichtung öffnen* – nichts wird gelöscht.
+- *Beispielwerte entfernen* – löscht Beispielartikel, -räume, -regeln und alle voreingestellten Zahlen; Vorgänge und
+  Verträge bleiben. Artikel, die in Vorgängen verwendet werden, werden nur abgeschaltet. Vorher wird gesichert.
+- *Komplett neu beginnen* – leere Datenbank; die bisherige bleibt als Datei `avtool_bis_<Datum>.db` im Datenordner.
+
 ## 3. Neue Absprache
 
 „Neue Absprache" → Veranstaltungsart, Auftraggeber (neu oder vorhanden) und Art des Auftraggebers wählen →
@@ -37,31 +61,10 @@ wie Name oder Anschrift.
 ## 4. Vorgang
 
 Kopfzeile: Vorgangsnummer, Art, Datum, Kunde, Status, Gesamtpreis; rechts **Kundenmodus** und
-„Speichern und schließen". Darunter die vier Schritte **1 Absprache, 2 Leistungen, 3 Vertrag, 4 Unterschrift**;
-rechts – nur intern sichtbar – „Kalkulation" und „Akte".
-
-### Kundenmodus
-
-„Kundenmodus: EIN" blendet alles Interne aus: Reiter Kalkulation und Vorgangsakte, Deckungsbeitragsanzeige,
-Prüfergebnisse, Richtlinien, Rabatt- und Budgetfeld. Zum Verlassen ist die PIN des angemeldeten Benutzers
-erforderlich. Vor dem Platznehmen beim Kunden einschalten.
-
-### Reiter „Absprache"
-
-Drei Seiten: **1 Auftraggeber**, **2 Veranstaltung**, **3 Details und Konditionen**.
-Die Maske passt sich an: Felder für Firma/Vertreter erscheinen nur bei Geschäftskunden und öffentlichen
-Einrichtungen; Aufbau/Abbau, Technik, Dekoration, Musik und Personal je nach Veranstaltungsart.
-Datum über einen Kalender, Uhrzeiten und Raum über Auswahllisten, Personenzahlen über Zahlenfelder mit Pfeiltasten.
-Gespeichert wird beim Wechsel des Reiters, beim Schließen und über „Zwischenspeichern".
-
-Wichtige Felder für den Vertrag:
-
-- **Kaufmann / juristische Person des öffentlichen Rechts** – nur dann wird eine Gerichtsstandsklausel verwendet.
-- **Garantierte Mindestpersonenzahl** – Grundlage der Abrechnung personenbezogener Leistungen.
-- **Ort des Vertragsschlusses** – außerhalb der Geschäftsräume/Fernabsatz löst bei Verbrauchern den
-  Widerrufshinweis und eine Warnung aus.
-- **Individuelle Nebenabsprachen** – werden als eigener Paragraf aufgenommen. Den Verhandlungsverlauf in der
-  Vorgangsakte als „Aushandlung" dokumentieren; sonst meldet die Prüfung ein erhöhtes Risiko.
+„Speichern und schließen". Darunter der Ablauf in sieben Schritten – wie bei einem Konfigurator:
+**1 Kunde → 2 Veranstaltung → 3 Gäste → 4 Leistungen → 5 Konditionen → 6 Vertrag → 7 Unterschrift**.
+Unten rechts steht immer „Zurück" und „Weiter"; der Gesamtpreis oben läuft mit. Rechts – nur intern sichtbar –
+„Akte" und (falls eingeschaltet) „Kalkulation".
 
 Wird eine vertragsrelevante Angabe geändert, nachdem bereits eine Vertragsversion existiert, nennt die Anwendung
 die betroffenen Vertragsbestandteile.

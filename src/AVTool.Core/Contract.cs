@@ -235,6 +235,20 @@ public static class Contract
         return zg == typ;
     }
 
+    /// <summary>Regelungen, die der Betrieb nicht eingerichtet hat (keine Stornostaffel, keine Verlängerungsstunden, kein Korkgeld),
+    /// werden weggelassen statt mit fehlenden Angaben in den Vertrag zu geraten. Es gilt dann die gesetzliche Regelung.</summary>
+    private static bool NichtEingerichtet(string key, Row ctx)
+    {
+        bool fehlt(string platzhalter) => ctx.S("P_" + platzhalter).StartsWith(Fehlt);
+        return key switch
+        {
+            "STORNO_B2C" or "STORNO_B2B" => fehlt("STORNO_STAFFEL"),
+            "VERLAENGERUNG" => !Setup.Hat("STUNDEN") || fehlt("VERLAENGERUNG_PREIS"),
+            "MITGEBRACHTES" => fehlt("KORKGELD") && ctx.N("EIGENE_SPEISEN") != 1,
+            _ => false,
+        };
+    }
+
     /// <summary>Klauseln der Bibliothek, die für den Kontext anzuwenden sind (sortiert).</summary>
     public static List<Row> SelectClauses(Row ctx)
     {
@@ -244,6 +258,7 @@ public static class Contract
             if (r.N("Aktiv") != 1 || !ZielgruppeOk(r.S("Zielgruppe"), ctx.S("KUNDENTYP"))) continue;
             if (!EvalCond(r.S("Bedingung"), ctx)) continue;
             if (r.B("Ausschluss") && EvalCond(r.S("Ausschluss"), ctx)) continue;
+            if (NichtEingerichtet(r.S("KlauselKey"), ctx)) continue;
             res.Add(r);
         }
         return res.OrderBy(r => r.N("Sort")).ToList();
