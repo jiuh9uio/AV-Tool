@@ -106,7 +106,7 @@ public class EinrichtungPage : UserControl
         var schalter = new List<(string, ToggleButton)>();
         foreach (var a in Setup.Angebote)
         {
-            var sp = new StackPanel { Margin = new Thickness(14, 10, 14, 10) };
+            var sp = new StackPanel { Margin = new Thickness(14, 10, 14, 10), Width = 248 };
             sp.Children.Add(new TextBlock { Text = a.Titel, FontSize = 17, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
             sp.Children.Add(new TextBlock { Text = a.Text, FontSize = 13, FontWeight = FontWeights.Normal, TextWrapping = TextWrapping.Wrap, Opacity = 0.85, Margin = new Thickness(0, 3, 0, 0) });
             var tb = new ToggleButton { Content = sp, Style = Ui.Style("BtnToggle"), Width = 280, MinHeight = 92, IsChecked = Setup.Hat(a.Key), HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 0, 12, 12) };

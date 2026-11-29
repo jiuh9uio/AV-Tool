@@ -50,7 +50,9 @@
    "BGB-145",
    "BGB-146",
    "BGB-148",
-   "BGB-126B"
+   "BGB-126B",
+   "BGB-130",
+   "BGB-150"
   ],
   "sort": 25,
   "pruefstatus": "ENTWURF_UNGEPRUEFT",
@@ -405,7 +407,9 @@
    "BGB-312G",
    "BGB-355",
    "EGBGB-246A",
-   "BGB-312D"
+   "BGB-312D",
+   "BGB-356",
+   "BGB-361"
   ],
   "sort": 130,
   "pruefstatus": "ENTWURF_UNGEPRUEFT",
@@ -757,7 +761,9 @@
    "BGB-309-7",
    "BGB-309-8",
    "BGB-307",
-   "BGB-701"
+   "BGB-701",
+   "BGB-702A",
+   "PRODHAFTG-14"
   ],
   "sort": 260,
   "pruefstatus": "ENTWURF_UNGEPRUEFT",
@@ -777,7 +783,9 @@
    "BGB-309-7",
    "BGB-276",
    "BGB-701",
-   "BGB-305C"
+   "BGB-305C",
+   "BGB-688",
+   "BGB-702A"
   ],
   "sort": 265,
   "pruefstatus": "ENTWURF_UNGEPRUEFT",
@@ -922,7 +930,9 @@
    "HGB-343",
    "BGB-306",
    "BGB-305B",
-   "BGB-307"
+   "BGB-307",
+   "ZPO-40",
+   "BGB-269"
   ],
   "sort": 301,
   "pruefstatus": "ENTWURF_UNGEPRUEFT",

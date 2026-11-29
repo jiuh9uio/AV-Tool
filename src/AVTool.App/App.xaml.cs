@@ -61,7 +61,7 @@ public partial class App : Application
             Db.OpenDb(pfad);
             Paths.EnsureFolders();
             if (neu) Setup.BeispieleEntfernen(true);    // Neuinstallation beginnt leer: keine Beispielwerte
-            //RECHT try { LegalKb.SyncFromData(); } catch (Exception ex) { Audit.LogEvent("FEHLER", "Rechtsdatenbank", "", ex.Message); }
+            try { LegalKb.SyncFromData(); } catch (Exception ex) { Audit.LogEvent("FEHLER", "Rechtsdatenbank", "", ex.Message); }
         }
         catch (Exception ex)
         {

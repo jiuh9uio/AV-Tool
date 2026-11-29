@@ -81,7 +81,7 @@ public static class Adversarial
         if (v.N("Musik") == 1 && !HasAny(la, "gema|urheberrecht|verwertungsgesellschaft"))
             Angriff(0, "Lücke: Musiknutzung", "GELB",
                 "Musikdarbietung vereinbart, aber Anmeldung und Vergütung von Urheberrechten (Verwertungsgesellschaft) sind nicht geregelt.",
-                "Klausel zu Musik/Verwertungsgesellschaften aktivieren (Merkmal »Musik« im Vorgang).", "UrhG");
+                "Klausel zu Musik/Verwertungsgesellschaften aktivieren (Merkmal »Musik« im Vorgang).", "UrhG (Einzelnorm nicht hinterlegt)");
         string s = (v.S("Sonderwuensche") + " " + v.S("Dekoration") + " " + v.S("Nebenabsprachen")).ToLowerInvariant();
         foreach (var j in journal) s += " " + j.S("Inhalt").ToLowerInvariant();
         if (HasAny(s, "dj|band|fotograf|florist|caterer|musiker|künstler|alleinunterhalter") && ThemaText("Fremddienstleister").Length == 0)
@@ -124,7 +124,8 @@ public static class Adversarial
             string sp = StaffelProblem(Agreement.StornoStaffel(typ));
             if (sp.Length > 0)
                 Angriff(0, "Stornierung: Staffel", "ORANGE", sp + " Die Pauschale ist damit nicht nachvollziehbar am typischen Schaden orientiert.",
-                    "Stornostaffel in den Unternehmensrichtlinien korrigieren.", "§ 309 Nr. 5 BGB");
+                    "Stornostaffel in den Unternehmensrichtlinien korrigieren.",
+                    typ == "B2C" ? "§ 309 Nr. 5 lit. a BGB" : "§ 307 BGB i. V. m. der Wertung des § 309 Nr. 5 lit. a BGB");
             if (!HasAny(storno, "textform"))
                 Angriff(0, "Stornierung: Form/Zugang", "GELB",
                     "Form und maßgeblicher Zeitpunkt der Stornierung sind nicht geregelt; der Auftraggeber kann einen früheren (mündlichen) Stornozeitpunkt behaupten.",

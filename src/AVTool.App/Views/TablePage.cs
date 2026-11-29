@@ -284,7 +284,12 @@ public class SettingsPage : UserControl
             else if (Ui.Ask($"{n} Kundendatensatz/-sätze mit abgelaufener Aufbewahrungsfrist gefunden. Personenbezogene Daten jetzt unwiderruflich anonymisieren?"))
                 Ui.Info($"{Agreement.AnonymisiereAbgelaufene(true)} Datensätze anonymisiert. Zugehörige Dokumente bitte gesondert löschen.");
         });
-        //RECHT_KACHEL
+        Tile("Prüfliste Recht (PDF)", "Alle Rechtsgrundlagen und Vertragsbausteine zum Abhaken – für Sie oder Ihre Anwältin/Ihren Anwalt", () =>
+        {
+            var pfad = LegalPruefliste.Export(System.IO.Path.Combine(App.DataDir(), $"Pruefliste_Recht_{DateTime.Today:yyyy-MM-dd}.pdf"));
+            Ui.Info("Prüfliste erstellt:\n" + pfad);
+            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(pfad) { UseShellExecute = true }); } catch { /* kein PDF-Programm */ }
+        });
         Tile("Systemdiagnose", "Wenn das Programm träge wirkt: Grafik, Touch-Eingabe und langsame Aktionen prüfen", () => new DiagnoseDialog().ShowDialog());
         var foot = Ui.Text("Datenbank: " + Db.Path, "Hint");
         DockPanel.SetDock(foot, Dock.Bottom);

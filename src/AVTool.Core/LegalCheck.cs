@@ -154,7 +154,7 @@ public static class LegalCheck
                     "Klausel unwirksam.", "Vertragsstrafe streichen; stattdessen pauschalierten Schadensersatz mit Gegenbeweismöglichkeit verwenden.");
             else
                 F("GELB", "Vertragsstrafe im unternehmerischen Verkehr: Angemessenheit von Anlass und Höhe ist einzelfallabhängig.",
-                    "§§ 307, 339, 343 BGB; § 348 HGB (nicht in Datenbank verifiziert)", "Unangemessene Höhe; fehlende Obergrenze.",
+                    "§§ 307, 339, 343 BGB; § 348 HGB", "Unangemessene Höhe; fehlende Obergrenze.",
                     "Höhe begrenzen und Anrechnung auf Schadensersatz regeln; anwaltlich prüfen lassen.");
         }
 
@@ -195,14 +195,15 @@ public static class LegalCheck
             double z = NumBefore(t, "Prozentpunkte");
             if (b2c && z > 5)
                 F("ROT", $"Verzugszins von {N(z)} Prozentpunkten über dem Basiszinssatz gegenüber einem Verbraucher übersteigt den gesetzlichen Satz.",
-                    "§ 288 Abs. 1 BGB; § 309 Nr. 5 BGB", "Zinsklausel unwirksam.", "Auf die gesetzlichen Verzugsfolgen verweisen.",
+                    "§ 288 Abs. 1 BGB; § 309 Nr. 5 lit. a BGB", "Zinsklausel unwirksam.", "Auf die gesetzlichen Verzugsfolgen verweisen.",
                     "Kommt der Auftraggeber in Zahlungsverzug, gelten die gesetzlichen Regelungen.");
             else if (!b2c && z > 9)
                 F("ORANGE", "Verzugszins über dem gesetzlichen Satz für Entgeltforderungen im unternehmerischen Verkehr.", "§ 288 Abs. 2 BGB; § 307 BGB",
                     "Überhöhter Zinssatz.", "Auf die gesetzlichen Verzugsfolgen verweisen.");
         }
         if (HasAny(lt, "mahngebühr|mahnkosten|mahnpauschale") && !HasAny(lt, "nachweis"))
-            F(b2c ? "ORANGE" : "GELB", "Pauschale Mahnkosten ohne Gegenbeweismöglichkeit.", "§ 309 Nr. 5 BGB", "Pauschale unwirksam.",
+            F(b2c ? "ORANGE" : "GELB", "Pauschale Mahnkosten ohne Gegenbeweismöglichkeit.",
+                b2c ? "§ 309 Nr. 5 lit. b BGB" : "§ 307 BGB i. V. m. der Wertung des § 309 Nr. 5 BGB; § 288 Abs. 5 BGB", "Pauschale unwirksam.",
                 "Gegenbeweis gestatten und Höhe an tatsächlichen Kosten orientieren.");
 
         // 8 Formklauseln
@@ -218,7 +219,8 @@ public static class LegalCheck
 
         // 9 Aufrechnungsverbot
         if (HasAny(lt, "aufrechnung|aufrechnen") && !HasAll(lt, "unbestritten|rechtskräftig"))
-            F("ROT", "Aufrechnungsbeschränkung ohne Ausnahme für unbestrittene und rechtskräftig festgestellte Forderungen.", "§ 309 Nr. 3 BGB",
+            F("ROT", "Aufrechnungsbeschränkung ohne Ausnahme für unbestrittene und rechtskräftig festgestellte Forderungen.",
+                b2c ? "§ 309 Nr. 3 BGB" : "§ 307 BGB i. V. m. der Wertung des § 309 Nr. 3 BGB (§ 310 Abs. 1 BGB)",
                 "Aufrechnungsverbot unwirksam.", "Ausnahmen aufnehmen.", "Standardklausel zur Aufrechnung der Klauselbibliothek verwenden.");
 
         // 10 Preisanpassung
@@ -347,10 +349,10 @@ public static class LegalCheck
             if (ctx.S("ABSCHLUSSORT") != "GESCHAEFTSRAUM")
                 F("Verbraucherschutz", HasThema(col, "Widerrufsrecht") ? "GELB" : "ORANGE",
                     "Vertragsschluss außerhalb von Geschäftsräumen bzw. im Fernabsatz: Widerrufsrecht und vorvertragliche Informationspflichten sind zu prüfen. Für termingebundene Bewirtungs- und Freizeitleistungen kann eine gesetzliche Ausnahme vom Widerrufsrecht bestehen; ihre Voraussetzungen sind im Einzelfall festzustellen.",
-                    "§§ 312b, 312c, 312g Abs. 2 Nr. 9, 355 BGB; Art. 246a EGBGB", "Widerruf des Vertrags; verlängerte Widerrufsfrist bei fehlender Belehrung.",
+                    "§§ 312b, 312c, 312d, 312g Abs. 2 Nr. 9, 355, 356 Abs. 3 BGB; Art. 246a § 1 EGBGB", "Widerruf des Vertrags; verlängerte Widerrufsfrist bei fehlender Belehrung.",
                     "Vertrag möglichst in den Geschäftsräumen schließen; andernfalls Informationspflichten erfüllen und Ausnahme anwaltlich bestätigen lassen.");
             if (!ctx.S("P_GESAMTPREIS").Contains("inkl. USt"))
-                F("Preisangaben", "ROT", "Gegenüber Verbrauchern ist der Gesamtpreis einschließlich Umsatzsteuer anzugeben.", "§ 3 PAngV",
+                F("Preisangaben", "ROT", "Gegenüber Verbrauchern ist der Gesamtpreis einschließlich Umsatzsteuer anzugeben.", "§ 3 Abs. 1 i. V. m. § 2 Nr. 3 PAngV",
                     "Verstoß gegen Preisangabenrecht; Abmahnrisiko.", "Bruttopreise ausweisen.");
         }
         else if (k.S("Vertreter").Trim().Length == 0)

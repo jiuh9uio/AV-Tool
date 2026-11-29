@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 
 namespace AVTool.Core;
 
@@ -70,6 +71,75 @@ public static class LegalKb
             ["Verifiziert"] = StGeprueft, ["LetztePruefung"] = DateTime.Today, ["Stand"] = stand, ["GeprueftVon"] = Security.UserName,
         });
         Audit.LogEvent("RECHT_VERIFIZIERT", "Recht", rid, "Stand: " + stand);
+    }
+
+    /// <summary>IDs, die aus der mitgelieferten Rechtsdatenbank (recht.json) entfernt wurden, weil die Fundstelle nicht bestätigt werden
+    /// konnte oder der Eintrag durch genauere Einträge ersetzt wurde. Wird von <see cref="SyncFromData"/> ausgewertet.
+    /// Stand des Abgleichs vom 29.11.2026: Es musste kein Eintrag entfernt werden.</summary>
+    public static readonly string[] EntfernteIds = Array.Empty<string>();
+
+    /// <summary>Ergebnis von <see cref="SyncFromData"/>.</summary>
+    public readonly record struct SyncErgebnis(int Neu, int Aktualisiert, int Entfernt, int Geschuetzt)
+    {
+        public int Aenderungen => Neu + Aktualisiert + Entfernt;
+    }
+
+    private static bool IstUnverifiziert(Row r) => r.S("Verifiziert") == StUnverifiziert || r.S("Verifiziert").Length == 0;
+
+    /// <summary>Gleicht tblRecht mit der eingebetteten recht.json ab (für bestehende Datenbanken, die die Datei nur bei der Erstanlage erhalten).
+    ///
+    /// Neue Einträge werden eingefügt; geänderte Einträge werden NUR aktualisiert, solange die Zeile noch NICHT_VERIFIZIERT ist.
+    /// Manuell geprüfte Einträge (Status, Stand, Prüfdatum, Prüfer, Inhalt) werden nie überschrieben und nie gelöscht.
+    /// Einträge aus <see cref="EntfernteIds"/> werden nur gelöscht, wenn sie unverifiziert sind. Per CSV importierte eigene IDs bleiben
+    /// unberührt. Es wird keine Verifizierung vorgenommen: alle geschriebenen Zeilen bleiben NICHT_VERIFIZIERT; das Feld »Stand« enthält
+    /// lediglich den technischen Abgleichvermerk aus der Datei.</summary>
+    /// <param name="entfernteIds">IDs, die nicht mehr mitgeliefert werden; ohne Angabe gilt <see cref="EntfernteIds"/>.</param>
+    public static SyncErgebnis SyncFromData(IEnumerable<string>? entfernteIds = null)
+    {
+        string[] felder = { "Gesetz", "Paragraf", "Absatz", "Rechtsgebiet", "Kurzinhalt", "Anwendungsbereich", "Quelle", "Stand" };
+        int neu = 0, akt = 0, entf = 0, schutz = 0;
+        using (var doc = JsonDocument.Parse(Db.Resource("recht.json")))
+        {
+            foreach (var e in doc.RootElement.EnumerateArray())
+            {
+                string J(string name) => e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+                string id = J("id");
+                if (id.Length == 0) continue;
+                var soll = new Row();
+                foreach (var f in felder) soll[f] = J(f.ToLowerInvariant());
+                var ist = Db.Get("tblRecht", id);
+                if (ist == null)
+                {
+                    soll["ID"] = id;
+                    soll["LetztePruefung"] = null;
+                    soll["Verifiziert"] = StUnverifiziert;
+                    soll["Rechtsprechung"] = "";
+                    soll["GeprueftVon"] = "";
+                    Db.Insert("tblRecht", soll);
+                    neu++;
+                }
+                else if (felder.Any(f => ist.S(f) != soll.S(f)))
+                {
+                    if (!IstUnverifiziert(ist)) { schutz++; continue; }
+                    Db.Update("tblRecht", id, soll);
+                    akt++;
+                }
+            }
+        }
+        foreach (var id in entfernteIds ?? EntfernteIds)
+        {
+            var ist = Db.Get("tblRecht", id);
+            if (ist == null) continue;
+            if (!IstUnverifiziert(ist)) { schutz++; continue; }
+            Db.Delete("tblRecht", id);
+            entf++;
+        }
+        var erg = new SyncErgebnis(neu, akt, entf, schutz);
+        if (erg.Aenderungen > 0)
+            Audit.LogEvent("RECHT_SYNC", "Recht", "recht.json",
+                $"{neu} neu, {akt} aktualisiert, {entf} entfernt, {schutz} geprüfte Einträge unverändert belassen (alle geschriebenen Einträge nicht verifiziert)",
+                Security.UserName.Length > 0 ? Security.UserName : "System");
+        return erg;
     }
 
     /// <summary>Zerlegt Semikolon-getrennten Text mit optionalen Anführungszeichen in Datensätze.</summary>

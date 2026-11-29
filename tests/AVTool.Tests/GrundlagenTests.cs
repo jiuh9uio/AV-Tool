@@ -98,7 +98,7 @@ public class GrundlagenTests : TestBase
     {
         // 48 Klauseln der Vorlage + 4 neue (ERNAEHRUNG_ALLERGENE, KINDER, HOTELZIMMER, NOSHOW_PAUSCHALE)
         Assert.Equal(52, Db.AllRows("tblKlauseln").Count);
-        Assert.Equal(121, Db.AllRows("tblRecht").Count);
+        Assert.Equal(407, Db.AllRows("tblRecht").Count);   // 121 der Vorlage + 286 ergänzte Fundstellen (Abgleich 29.11.2026)
         Assert.Empty(Db.AllRows("tblRechtsprechung"));
         Assert.Equal(25, Db.CfgN("POL_MIN_DB_PROZENT"));
     }

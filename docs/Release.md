@@ -16,6 +16,12 @@ kein Excel, kein Browser, kein Server, kein .NET erforderlich.
   und interne Kalkulation sind einzeln abschaltbar und verschwinden dann aus Programm und Vertrag.
 - **Ablauf wie ein Konfigurator:** Kunde → Veranstaltung → Gäste → Leistungen → Konditionen → Vertrag → Unterschrift,
   immer mit „Zurück/Weiter".
+- **Rechtsdatenbank erweitert und abgeglichen:** 407 statt 121 Rechtsgrundlagen (Vertragsrecht des BGB, AGB-Recht,
+  Verbraucherverträge, Miete, Dienst- und Werkvertrag, HGB, ZPO, PAngV, UStG u. a.). 390 davon wurden am 29.11.2026
+  mit gesetze-im-internet.de abgeglichen (Paragraf vorhanden, amtliche Überschrift). Das ist ein technischer
+  Abgleich, **keine rechtliche Prüfung** – alle Einträge bleiben als „nicht verifiziert" gekennzeichnet.
+- **Prüfliste Recht (PDF):** „Einstellungen > Prüfliste Recht" erzeugt eine Liste aller Rechtsgrundlagen und
+  Vertragsbausteine zum Abhaken für Sie oder Ihre Anwältin/Ihren Anwalt.
 
 ### Neu in 2.1.0
 - **Einfacher:** nur noch vier Menüpunkte (Übersicht, Vorgänge, Artikel & Preise, Einstellungen) und vier Schritte

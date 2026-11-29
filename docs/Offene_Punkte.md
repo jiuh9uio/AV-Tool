@@ -4,7 +4,7 @@
 
 | Prüfung | Umfang |
 |---|---|
-| 87 automatisierte Tests der Fachlogik (`tests/AVTool.Tests`, xUnit) | Kernprozess, Kalkulation (7 Modelle), Richtlinien, Beratungsregeln, Preisempfehlungen, No-Show-Vorschlag, Vertragserzeugung B2C/B2B, 37 juristische Testfälle, Nachtrag/Versionierung, Sperre unterzeichneter Verträge auf Datenbankebene, Audit-Kette, Rollen, Löschkonzept, E-Mail-Warteschlange (simulierter Transport), CSV-Import, Datensicherung, PDF-Erzeugung |
+| 96 automatisierte Tests der Fachlogik (`tests/AVTool.Tests`, xUnit) | Kernprozess, Kalkulation (7 Modelle), Richtlinien, Beratungsregeln, Preisempfehlungen, No-Show-Vorschlag, Vertragserzeugung B2C/B2B, 37 juristische Testfälle, Nachtrag/Versionierung, Sperre unterzeichneter Verträge auf Datenbankebene, Audit-Kette, Rollen, Löschkonzept, E-Mail-Warteschlange (simulierter Transport), CSV-Import, Datensicherung, PDF-Erzeugung |
 | Kompilierung der WPF-Anwendung und Bau der eigenständigen EXE | unter Linux (Cross-Build) und auf dem Windows-Build-Server |
 | Selbsttest der fertigen EXE auf Windows (Build-Server) | Programmstart, alle Bildschirme, Kernprozess über die Oberfläche bis zur unterzeichneten PDF, Bildschirmfotos – Ergebnis siehe jeweiliger Actions-Lauf |
 
@@ -18,6 +18,23 @@
 - Echter E-Mail-Versand über Outlook und SMTP, Passwortablage in der Windows-Anmeldeinformationsverwaltung.
 - Öffnen von PDFs mit dem Standardprogramm, Datei- und Ordnerauswahldialoge.
 - Dauerbetrieb mit großen Datenmengen.
+
+## Rechtsdatenbank und Regelprüfung – Stand und bekannte Lücken
+
+- 407 Rechtsgrundlagen; 390 wurden am 29.11.2026 automatisch mit gesetze-im-internet.de abgeglichen (Paragraf
+  vorhanden, amtliche Überschrift, Stichwörter). Das ist **keine rechtliche Prüfung**; alle Einträge sind
+  „nicht verifiziert", bis Sie sie selbst als geprüft dokumentieren. Nicht abgeglichen: EU-Recht (DSGVO, eIDAS,
+  LMIV), sächsisches Landesrecht und Einträge, die auf ein ganzes Gesetz verweisen.
+- Die Regelprüfung der Verträge prüft **nicht**: Höhe formularmäßiger Anzahlungen (§ 309 Nr. 15, § 632a BGB),
+  Klauseln „ohne Mahnung/Fristsetzung" (§ 309 Nr. 4), Abtretungsverbote (§ 308 Nr. 9 BGB, § 354a HGB),
+  Zahlungsmittelaufschläge (§ 312a Abs. 3 und 4, § 270a BGB), Verjährungsverkürzungen (§ 202 BGB),
+  Gastwirtshaftung bei Hotelzimmern (§ 702a BGB), minderjährige Auftraggeber (§§ 106 ff. BGB), mögliche
+  Pauschalreise bei Hotel plus weiteren Leistungen (§ 651a BGB), Informationspflichten im Geschäftsraum
+  (§ 312a Abs. 2 BGB, Art. 246 EGBGB) und die Vertragsbestätigung im Fernabsatz (§ 312f BGB).
+- Anwaltlich zu klären: Der Widerrufshinweis sagt, die Stornoregeln gälten „unabhängig von einem etwaigen
+  gesetzlichen Widerrufsrecht" – das steht in Spannung zu § 361 BGB.
+- Einige Prüfregeln sind grob (z. B. wird jede Vertragsstrafe gegenüber Verbrauchern und jede Erwähnung von
+  „Aufrechnung" ohne bestimmte Stichwörter rot gemeldet).
 
 ## Nicht implementiert
 
