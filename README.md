@@ -1,67 +1,57 @@
 # Smart Contract & Agreement Management (AV-Tool)
 
-Lokale Excel/VBA-Anwendung zur Verwaltung von Absprachen, Veranstaltungen, Angeboten und Verträgen für
-Hotellerie und Gastronomie: Abspracheassistent, digitaler Leistungs- und Beratungskatalog, regelbasierte
-Wirtschaftlichkeitskalkulation, Vertragsgenerator aus einer versionierten Klauselbibliothek, lokale
-Rechtsdatenbank, mehrstufige Regelprüfung mit Gegenprüfung, Unterschrift auf dem Touchscreen, PDF mit
-SHA-256-Prüfwert, E-Mail-Warteschlange, Vorgangsakte, Audit-Protokoll.
+Eigenständiges Windows-Programm zur Verwaltung von Absprachen, Veranstaltungen, Angeboten und Verträgen für
+Hotellerie und Gastronomie. **Kein Excel, kein Browser, kein Server** – ein Programm (`AVTool.exe`) mit eigener
+lokaler Datenbank, vollständig offline nutzbar, für Touch und Stift ausgelegt.
 
-Kein Server, kein Hosting, keine externe Datenbank – eine Datei: **`dist/AVTool.xlsm`**.
+![Beratungskatalog](docs/bilder/04_leistungen.png)
 
-## Status – bitte zuerst lesen
+## Funktionen
 
-| | |
-|---|---|
-| Geschäftslogik | implementiert; **156 automatisierte Tests bestanden** (davon 37 juristische Testfälle), ausgeführt in LibreOffice im VBA-Kompatibilitätsmodus |
-| Excel/Windows | **nicht getestet** – die Entwicklungsumgebung hatte weder Excel noch Windows. Formulare, Touch, Unterschrift, PDF-Export, E-Mail und Windows-API sind implementiert, aber ungeprüft. |
-| Rechtsinhalte | Klauselbibliothek (48 Klauseln) = **ungeprüfte Entwürfe**; Rechtsdatenbank (121 Normverweise) = **nicht verifiziert**; keine Rechtsprechung hinterlegt. Die Anwendung behauptet keine Rechtssicherheit. |
-| Nicht implementiert | Drag-and-drop, OAuth 2.0, fortgeschrittene/qualifizierte Signatur, Online-Abgleich der Rechtsdatenbank, KI-Anbindung, zeitgesteuerter Erinnerungsversand, Datenmigration zwischen Versionen |
+- Dashboard mit zehn Kennzahlen (offene Absprachen, Unterschriften, Anzahlungen, Fristen, Risiken, Umsatz …)
+- Abspracheassistent mit dynamischer Maske je Veranstaltungsart und Kundentyp
+- Beratungskatalog mit Live-Preis, Schnellwahl, Suche, Drag-and-drop; **Kundenmodus** ohne interne Zahlen
+- Kalkulation mit sieben Abrechnungsmodellen, wirtschaftlicher Begründung und Richtlinienprüfung
+- Vertragsgenerator aus einer versionierten Klauselbibliothek, Live-Vorschau im PDF-Layout
+- Regelprüfung mit Ampel je Klausel, Gegenprüfung aus Sicht der Gegenseite, Verbesserungsvorschläge
+- Unterschrift auf dem Touchscreen, finale PDF mit SHA-256-Prüfwert, Sperre, Nachträge
+- E-Mail mit Vorschau und lokaler Warteschlange (Outlook oder SMTP), Vorgangsakte, Audit-Protokoll, Datensicherung
 
-Details: [`docs/03_Machbarkeit_und_offene_Punkte.md`](docs/03_Machbarkeit_und_offene_Punkte.md) und
-[`docs/Testprotokoll.md`](docs/Testprotokoll.md).
+Weitere Ansichten: [Dashboard](docs/bilder/01_dashboard.png) · [Kalkulation](docs/bilder/06_kalkulation.png) ·
+[Vertrag und Prüfung](docs/bilder/07_vertrag_pruefung.png) · [Unterschrift](docs/bilder/08_unterschrift.png) ·
+[Beispielvertrag (PDF)](docs/Beispiel_unterzeichneter_Vertrag.pdf)
 
-**Erster Schritt unter Windows:**
+## Status – bitte lesen
 
-```
-powershell -ExecutionPolicy Bypass -File build\Build-AVTool.ps1 -EnableVbomAccess -RunTests
-```
+- Fachlogik und Oberfläche sind automatisiert getestet (siehe [`docs/Offene_Punkte.md`](docs/Offene_Punkte.md)),
+  das Windows-Programm wird auf einem Windows-Build-Server gebaut und dort getestet.
+- **Nicht** getestet: Bedienung auf dem echten Tablet (Finger/Stift), echter E-Mail-Versand.
+- **Rechtsinhalte:** 48 Klauseln sind ungeprüfte Entwürfe, 121 Normverweise sind nicht verifiziert, keine
+  Rechtsprechung hinterlegt. Die Prüfung ist eine Regelprüfung, keine Rechtsberatung.
+- Nicht implementiert: OAuth 2.0, qualifizierte Signatur, Online-Abgleich der Rechtsdatenbank, KI-Anbindung.
 
-baut die Datei mit Excel, kompiliert das VBA-Projekt und führt die Tests in Excel aus.
+## Programm beziehen und starten
+
+Siehe [`docs/Installationsanleitung.md`](docs/Installationsanleitung.md): Artefakt `AVTool-Windows` aus dem
+neuesten GitHub-Actions-Lauf herunterladen, entpacken, `AVTool.exe` starten.
+Anmeldung: `Administrator`, Start-PIN `0000` (sofort ändern).
 
 ## Dokumentation
 
-| Dokument | Inhalt |
+| | |
 |---|---|
-| [`docs/01_Systemarchitektur.md`](docs/01_Systemarchitektur.md) | Module, Abhängigkeiten, Kernprozess, Kalkulations- und Prüflogik, Sicherheitskonzept |
-| [`docs/02_Datenmodell.md`](docs/02_Datenmodell.md) | Tabellen und Beziehungen |
-| [`docs/03_Machbarkeit_und_offene_Punkte.md`](docs/03_Machbarkeit_und_offene_Punkte.md) | Machbarkeit mit Excel/VBA, Zusatzkomponenten, offene Integrationsanforderungen, Einschränkungen |
-| [`docs/Installationsanleitung.md`](docs/Installationsanleitung.md) | Installation, Ersteinrichtung, Abnahme |
 | [`docs/Bedienungsanleitung.md`](docs/Bedienungsanleitung.md) | Bedienung aller Bereiche |
-| [`docs/Testprotokoll.md`](docs/Testprotokoll.md) | Automatisierte Tests, juristische Testfälle, manuelle Abnahmetests |
-| [`docs/beispiele/`](docs/beispiele/) | Beispiel eines erzeugten Vertragsentwurfs |
-
-## Aufbau des Repositories
-
-```
-dist/AVTool.xlsm            lauffähige Arbeitsmappe (Daten + VBA), ohne Excel erzeugt
-dist/AVTool_Basis.xlsx      nur Datentabellen/Stammdaten (Eingabe für den Windows-Build)
-src/vba/                    vollständiger VBA-Quellcode (.bas Standardmodule, .cls Klassen/ThisWorkbook)
-src/data/klauseln.json      Klauselbibliothek (Erstbefüllung)
-src/data/recht.json         Rechtsdatenbank (Erstbefüllung, nicht verifiziert)
-build/schema.py, seed.py    Datenmodell und Stammdaten (Konfiguration, Katalog, Räume, Vorlagen)
-build/build_xlsm.py         Build ohne Excel (openpyxl + ovba.py/cfb.py: MS-OVBA- und CFB-Writer)
-build/Build-AVTool.ps1      Build unter Windows mit Excel (inkl. Formular, Kompilierung, Tests)
-tests/run_tests.sh          Lint + Testlauf in LibreOffice
-tests/lint_vba.py           statische Prüfung auf Excel-Kompilierfehler
-tests/lo_*.py               LibreOffice-Hilfsprogramme (Testlauf, Kompilierprüfung, Eingrenzung)
-```
+| [`docs/Installationsanleitung.md`](docs/Installationsanleitung.md) | Installation, Ersteinrichtung |
+| [`docs/Architektur.md`](docs/Architektur.md) | Module, Datenhaltung, Sicherheitskonzept |
+| [`docs/Offene_Punkte.md`](docs/Offene_Punkte.md) | Teststand, nicht Implementiertes, offene Integrationsanforderungen |
 
 ## Entwicklung
 
 ```
-python3 build/build_xlsm.py      # dist/AVTool.xlsm erzeugen
-python3 tests/lint_vba.py        # statische Prüfung
-./tests/run_tests.sh             # Build + Lint + VBA-Tests (benötigt LibreOffice mit Python-UNO)
+cd app
+pip install -r requirements.txt pytest
+python -m pytest -q
+python main.py
 ```
 
-Anmeldung nach der Installation: Benutzer `Administrator`, Start-PIN `0000` (sofort ändern).
+Die frühere Excel/VBA-Fassung ist entfernt und nur noch in der Git-Historie vorhanden.

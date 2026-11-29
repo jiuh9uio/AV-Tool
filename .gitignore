@@ -1,4 +1,7 @@
-tests/out/
+app/dist/
+app/build/
 __pycache__/
 *.pyc
-~$*
+*.spec
+AVTool-Daten/
+.pytest_cache/

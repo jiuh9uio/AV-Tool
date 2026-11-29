@@ -1,8 +1,8 @@
 # Bedienungsanleitung
 
-Die Anwendung startet automatisch beim Öffnen von `AVTool.xlsm` (Makros aktiviert). Alle Arbeitsschritte
-erfolgen in Formularen; die Tabellenblätter bleiben ausgeblendet. Alle Schaltflächen sind für Finger und Stift
-ausgelegt; überall, wo Text einzugeben ist, blendet „Bildschirmtastatur" die Windows-Tastatur ein.
+Das Programm wird über `AVTool.exe` gestartet. Es ist ein eigenständiges Windows-Programm mit eigener lokaler
+Datenbank – Excel, ein Browser oder ein Server werden nicht benötigt. Alle Schaltflächen sind für Finger und Stift
+ausgelegt; überall, wo Text einzugeben ist, blendet „Tastatur" bei Bedarf die Windows-Bildschirmtastatur ein.
 
 ## 1. Anmeldung und Rollen
 
@@ -12,7 +12,7 @@ Benutzer wählen, PIN über den Ziffernblock eingeben, „Anmelden".
 |---|---|
 | MA (Mitarbeiter) | Vorgänge bearbeiten, Verträge erzeugen, unauffällige Verträge freigeben, versenden |
 | GF (Geschäftsführung) | Verträge mit erhöhtem Risiko (ORANGE) oder Richtlinienverstößen freigeben, Rabatte genehmigen, Katalog, Klauseln, Rechtsdatenbank, Richtlinien pflegen |
-| ADMIN | Verträge mit roten Feststellungen freigeben (nur mit Begründung), Benutzer verwalten, Datentabellen einblenden, Löschkonzept ausführen, Tests |
+| ADMIN | Verträge mit roten Feststellungen freigeben (nur mit Begründung), Benutzer verwalten, Löschkonzept ausführen |
 
 ## 2. Dashboard
 
@@ -21,8 +21,8 @@ Veranstaltungen, offene Anzahlungen, auslaufende Angebotsfristen, rechtliche War
 Veranstaltungen, erwarteter Veranstaltungsumsatz, Vertrags- und Stornorisiken. Kennzahl antippen → zugehörige
 Vorgänge erscheinen in der Liste → „Vorgang öffnen".
 
-Linke Leiste: Neue Absprache, Vorgänge (Suche), Leistungskatalog, Klauselbibliothek, Rechtsdatenbank,
-Einstellungen, Versandwarteschlange, Datensicherung, Speichern und beenden.
+Linke Leiste: Neue Absprache, Dashboard, Vorgänge (Suche), Leistungskatalog, Klauselbibliothek, Rechtsdatenbank,
+Einstellungen, Versandwarteschlange, Datensicherung, Beenden. Jede Eingabe wird sofort in der Datenbank gespeichert.
 
 ## 3. Neue Absprache
 
@@ -42,10 +42,10 @@ erforderlich. Vor dem Platznehmen beim Kunden einschalten.
 
 ### Reiter „Absprache"
 
-Drei Seiten (links): **1 Auftraggeber**, **2 Veranstaltung**, **3 Details und Konditionen**.
+Drei Seiten: **1 Auftraggeber**, **2 Veranstaltung**, **3 Details und Konditionen**.
 Die Maske passt sich an: Felder für Firma/Vertreter erscheinen nur bei Geschäftskunden und öffentlichen
 Einrichtungen; Aufbau/Abbau, Technik, Dekoration, Musik und Personal je nach Veranstaltungsart.
-Datum über Tag/Monat/Jahr, Uhrzeiten und Raum über Auswahllisten, Personenzahlen über „+ 1 / + 5 / − 5".
+Datum über einen Kalender, Uhrzeiten und Raum über Auswahllisten, Personenzahlen über Zahlenfelder mit Pfeiltasten.
 Gespeichert wird beim Wechsel des Reiters, beim Schließen und über „Zwischenspeichern".
 
 Wichtige Felder für den Vertrag:
@@ -66,14 +66,13 @@ Links Kategorien („Schnellwahl" = häufig verwendete Leistungen) und Suche, in
 Bezeichnung, Beschreibung, optionalem Bild und Preis (Verbraucher: Bruttopreise; Geschäftskunden: Nettopreise),
 rechts die Auswahl mit Mengen und der **laufend aktualisierten Gesamtsumme**.
 
-- „+ Hinzufügen" übernimmt die Leistung mit sinnvoller Menge (je Person → Personenzahl, je Stunde → Dauer).
+- Leistung antippen und „Hinzufügen" – oder per **Drag-and-drop** in die Auswahl ziehen (auch Doppeltippen). Die Menge wird
+  sinnvoll vorbelegt (je Person → Personenzahl, je Stunde → Dauer).
 - „+ / −" ändert die Menge der markierten Position, „Entfernen" löscht sie.
-- Ausschluss- und Kombinationsregeln sowie Mindestmengen werden geprüft; Hinweise erscheinen unter den Kacheln.
+- Ausschluss- und Kombinationsregeln sowie Mindestmengen werden geprüft; Hinweise erscheinen unter dem Katalog.
 - Ein „Mindestumsatz" aus dem Katalog wird als Vertragsbedingung übernommen, nicht als Rechnungsposition.
 - Im internen Modus zeigt das Feld unten rechts Deckungsbeitrag, Bewertung und – falls nötig – einen Vorschlag
   für Raummiete oder Mindestumsatz.
-
-Drag-and-drop ist nicht umgesetzt; die Auswahl erfolgt durch Antippen.
 
 ### Reiter „Kalkulation" (nur intern)
 
@@ -86,7 +85,7 @@ Darunter Empfehlungen zu Anzahlung, Verlängerungsgebühr, Personalpauschale und
 
 ### Reiter „Vertrag"
 
-- Auswahlliste: **Live-Vorschau** (aktueller Stand der Absprache) oder eine gespeicherte Version.
+- Auswahlliste: **Live-Vorschau** (aktueller Stand der Absprache, im Layout des späteren PDF) oder eine gespeicherte Version.
 - **Version speichern**: erzeugt eine neue Vertragsversion mit Prüfwert. Nach Unterzeichnung entsteht
   stattdessen automatisch ein **Nachtrag**, der nur die Änderungen enthält.
 - **Prüfen**: Regelprüfung; rechts erscheint je Klausel die Ampel. Antippen zeigt Begründung, Rechtsgrundlage,
@@ -94,7 +93,7 @@ Darunter Empfehlungen zu Anzahlung, Verlängerungsgebühr, Personalpauschale und
   Erläuterung zur Klausel. „Erläuterung ein/aus" klappt den Bereich ein und aus.
 - **Gegenprüfung**: Angriffspunkte aus Sicht der Gegenseite und Verbesserungsvorschläge der zweiten Instanz.
 - **Freigeben**: je nach Prüfergebnis und Rolle; bei Risiken ist eine Begründung einzugeben.
-- **PDF-Entwurf**, **Vergleichen** (Version gegen Vorgängerversion bzw. gegen den aktuellen Stand).
+- **PDF**, **Vergleichen** (Version gegen Vorgängerversion bzw. gegen den aktuellen Stand).
 
 Ampel: GRÜN = keine Auffälligkeit anhand geprüfter Grundlagen; GELB = Interpretationsspielraum; ORANGE =
 erhöhtes Risiko; ROT = potenziell unwirksam/unzulässig; GRAU = Rechtslage nicht ausreichend verifiziert.
@@ -154,10 +153,10 @@ unterzeichnen wie beim Hauptvertrag. Ohne inhaltliche Änderung wird kein Nachtr
 
 ## 7. Datensicherung und Dokumente
 
-- Automatische Sicherung einmal täglich beim Start, zusätzlich über „Datensicherung"; Ablage in
-  `Vertragsmanagement\Datensicherungen`, optional zusätzlich im externen Ordner.
-- Zwischenspeicherung beim Reiterwechsel (höchstens alle drei Minuten), nach jedem wichtigen Schritt und beim
-  Schließen.
+- Automatische Sicherung der Datenbank einmal täglich beim Start und nach jedem Vertragsabschluss, zusätzlich über
+  „Datensicherung"; Ablage in `Vertragsmanagement\Datensicherungen`, optional zusätzlich im externen Ordner.
+- Alle Eingaben werden sofort in der lokalen Datenbank gespeichert; die Absprachemaske beim Reiterwechsel, beim
+  Schließen und über „Zwischenspeichern".
 - Dokumente liegen je Vorgang in Unterordnern mit der Vorgangsnummer. Finale PDFs sind schreibgeschützt; die
   Begleitdatei `*.sha256.txt` enthält den Prüfwert.
 

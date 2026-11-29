@@ -1,88 +1,67 @@
 # Installationsanleitung
 
-Zielsystem: Windows 10/11 mit Microsoft Excel 2016 oder neuer (Desktop-Version), z. B. Dell Latitude 7212 Rugged.
+Zielsystem: Windows 10/11 (64 Bit), z. B. Dell Latitude 7212 Rugged. Es wird **kein** Excel, kein Browser,
+kein Server und keine Python-Installation benötigt.
 
-> **Vor der ersten produktiven Nutzung** bitte den Abschnitt „Abnahme unter Excel" durchführen. Die Anwendung
-> wurde ohne Excel/Windows entwickelt (siehe `03_Machbarkeit_und_offene_Punkte.md`).
+## 1. Programm beziehen
 
-## 1. Dateien ablegen
+Das Windows-Programm wird bei jeder Änderung automatisch gebaut und geprüft (GitHub Actions, Workflow
+„Windows-Programm bauen"):
 
-1. Lokalen Ordner anlegen, z. B. `C:\Vertragsmanagement-App\` (kein OneDrive-/SharePoint-Ordner).
-2. `dist\AVTool.xlsm` in diesen Ordner kopieren. Die Dokumentenablage `Vertragsmanagement\` mit allen
-   Unterordnern (Kunden, Absprachen, Angebote, Vertragsentwürfe, Unterzeichnete Verträge, Vertragsnachträge,
-   Stornierungen, Rechtsdatenbank, Vorlagen, Versandprotokolle, Datensicherungen) wird beim ersten Start
-   automatisch daneben angelegt.
-3. Falls Windows die Datei als „aus dem Internet" kennzeichnet: Rechtsklick > Eigenschaften > **Zulassen**.
-4. Empfohlen: den Ordner als vertrauenswürdigen Speicherort eintragen
-   (Excel > Datei > Optionen > Trust Center > Einstellungen > Vertrauenswürdige Speicherorte).
+1. Im Repository auf GitHub **Actions** öffnen, den neuesten erfolgreichen Lauf wählen.
+2. Unter **Artifacts** `AVTool-Windows` herunterladen und entpacken.
+3. Den Ordner `AVTool` an einen lokalen Ort kopieren, z. B. `C:\AVTool\` (kein OneDrive-Ordner), und
+   `AVTool.exe` starten. Für den Schnellstart eine Verknüpfung auf den Desktop oder die Taskleiste legen.
 
-## 2. Variante A – fertige Datei mit Excel erzeugen (empfohlen)
+Beim ersten Start meldet Windows SmartScreen möglicherweise einen unbekannten Herausgeber (das Programm ist
+nicht code-signiert): „Weitere Informationen" > „Trotzdem ausführen".
 
-Auf einem Windows-Rechner mit Excel im Projektordner ausführen:
+## 2. Daten
 
-```
-powershell -ExecutionPolicy Bypass -File build\Build-AVTool.ps1 -EnableVbomAccess -RunTests
-```
+Beim ersten Start entsteht neben dem Programm der Ordner `AVTool-Daten` mit
 
-Das Skript importiert alle Module aus `src\vba` in `dist\AVTool_Basis.xlsx`, legt das Formular `frmHost` an,
-kompiliert das Projekt, speichert `dist\AVTool.xlsm` und schreibt `dist\Testprotokoll_Excel.txt`.
-Die so erzeugte Datei benötigt auf dem Tablet **keine** Ersteinrichtung.
+- `avtool.db` – die Datenbank (alle Vorgänge, Stammdaten, Protokoll),
+- `Vertragsmanagement\` – Kunden, Absprachen, Angebote, Vertragsentwürfe, Unterzeichnete Verträge,
+  Vertragsnachträge, Stornierungen, Rechtsdatenbank, Vorlagen, Versandprotokolle, Datensicherungen.
 
-## 3. Variante B – mitgelieferte `dist\AVTool.xlsm` verwenden (ohne Excel erzeugt)
+Ist der Programmordner nicht beschreibbar (z. B. unter `C:\Program Files`), wird stattdessen
+`%LOCALAPPDATA%\AVTool-Daten` verwendet. Für einen Umzug auf ein anderes Gerät genügt es, den Ordner
+`AVTool-Daten` mitzunehmen.
 
-1. Datei öffnen, „Inhalt aktivieren" (Makros zulassen).
-2. Einmalig: Datei > Optionen > Trust Center > Einstellungen für das Trust Center > Makroeinstellungen >
-   **„Zugriff auf das VBA-Projektobjektmodell vertrauen"** aktivieren.
-3. Datei erneut öffnen (oder Alt+F8 > `AVTool_Start`). Die Anwendung legt das Formular `frmHost` und die
-   Startschaltfläche an, speichert und startet.
-4. Die Option aus Schritt 2 kann danach wieder deaktiviert werden.
+## 3. Ersteinrichtung
 
-Meldet Excel beim Öffnen, die Datei enthalte unlesbaren Inhalt oder das VBA-Projekt sei beschädigt, bitte
-Variante A verwenden (dieser Fall konnte ohne Excel nicht ausgeschlossen werden).
+Anmeldung: Benutzer **Administrator**, Start-PIN **0000**.
 
-## 4. Abnahme unter Excel (Pflicht vor Produktivbetrieb)
-
-1. VBA-Editor (Alt+F11) > Debuggen > **Kompilieren von VBAProject** – es dürfen keine Fehler gemeldet werden.
-2. Tests in einer **Kopie** der Datei: Einstellungen > „Automatisierte Tests ausführen" (oder Variante A mit
-   `-RunTests`). Erwartet: 156 bestanden, 0 fehlgeschlagen.
-3. Manuelle Prüfung nach `docs/Testprotokoll.md`, Abschnitt „Manuelle Abnahmetests" (Formulare, Touch,
-   Unterschrift, PDF, E-Mail, Sicherung).
-
-## 5. Ersteinrichtung in der Anwendung
-
-Anmeldung mit Benutzer **Administrator**, Start-PIN **0000**.
-
-1. **Einstellungen > Benutzer und PIN:** PINs aller Benutzer ändern, nicht benötigte Benutzer deaktivieren
-   (Aktiv = 0).
+1. **Einstellungen > Benutzer und PIN:** PINs ändern, nicht benötigte Benutzer deaktivieren (Aktiv = 0).
 2. **Einstellungen > Firmenstammdaten:** Firmenname, Anschrift, Vertreter, E-Mail, Register, USt-IdNr.,
-   Bankverbindung, Gerichtsstand, optional Logo-Pfad (JPG/BMP/GIF). Ohne diese Angaben meldet die Prüfung
-   fehlende Pflichtangaben (ROT).
-3. **Einstellungen > Unternehmensrichtlinien / Kalkulationsparameter:** Beispielwerte durch eigene Werte ersetzen
-   (Mindestdeckungsbeitrag, Stornostaffeln, Löhne, Öffnungszeiten, Saisonfaktoren, Steuersätze).
-4. **Einstellungen > Räume:** Räume, Kapazitäten und Alternativumsätze je Wochentagsgruppe.
-5. **Leistungskatalog:** Beispielleistungen und -preise durch das eigene Angebot ersetzen.
-6. **Klauselbibliothek und Rechtsdatenbank:** durch eine Rechtsanwältin/einen Rechtsanwalt prüfen lassen;
-   Rechtsgrundlagen nach Prüfung gegen die amtliche Quelle als geprüft dokumentieren.
-7. **E-Mail:** Versandweg wählen (`MAIL_WEG` = `OUTLOOK` oder `SMTP`), Kopie-Adresse eintragen.
-   Für SMTP: Server, Port 465, Benutzer, Absender eintragen und unter „SMTP-Passwort sicher speichern" das
-   Passwort hinterlegen (Ablage in der Windows-Anmeldeinformationsverwaltung).
-8. **Pfade:** optional abweichenden Basisordner und einen externen Sicherungsordner eintragen.
+   Bankverbindung, Gerichtsstand, optional Logo (PNG/JPG). Ohne diese Angaben meldet die Vertragsprüfung
+   fehlende Pflichtangaben.
+3. **Unternehmensrichtlinien / Kalkulationsparameter:** Beispielwerte durch eigene ersetzen.
+4. **Räume** und **Leistungskatalog:** Beispieldaten durch das eigene Angebot ersetzen.
+5. **Klauselbibliothek und Rechtsdatenbank:** anwaltlich prüfen lassen; Rechtsgrundlagen nach Prüfung gegen die
+   amtliche Quelle als geprüft dokumentieren.
+6. **E-Mail:** `MAIL_WEG` = `OUTLOOK` (klassisches Outlook installiert) oder `SMTP` (Server, Port, Benutzer,
+   Absender eintragen; Passwort über „SMTP-Passwort sicher speichern").
 
-## 6. Empfohlene Systemeinstellungen auf dem Tablet
+## 4. Empfohlene Geräteeinstellungen
 
-- BitLocker-Laufwerksverschlüsselung aktivieren; Windows-Konto mit Kennwort/Windows Hello.
-- Excel-Dateikennwort („Datei > Informationen > Arbeitsmappe schützen > Mit Kennwort verschlüsseln").
-- Anzeige: Querformat, Skalierung 125–150 %. Die Oberfläche skaliert auf die Größe des Excel-Fensters.
-- Windows-Einstellungen > Zeit und Sprache > Eingabe > Bildschirmtastatur: „Bildschirmtastatur anzeigen, wenn
-  keine Tastatur angeschlossen ist" aktivieren. Zusätzlich blendet die Schaltfläche „Bildschirmtastatur" in den
-  Masken die Tastatur ein.
-- Einen PDF-fähigen Druckertreiber installiert lassen („Microsoft Print to PDF" ist Windows-Standard).
-- Regelmäßig eine Sicherung auf einen externen, verschlüsselten Datenträger schreiben
-  (Dashboard > Datensicherung bzw. Einstellungen > Sicherung auf externen Datenträger).
+- BitLocker aktivieren; Windows-Konto mit Kennwort/Windows Hello.
+- Querformat, Skalierung 125–150 %.
+- Windows > Zeit und Sprache > Eingabe > Bildschirmtastatur: „anzeigen, wenn keine Tastatur angeschlossen ist".
+- Regelmäßig auf einen externen, verschlüsselten Datenträger sichern (Einstellungen > Sicherung auf externen
+  Datenträger) und zusätzlich den Ordner `AVTool-Daten\Vertragsmanagement` kopieren.
 
-## 7. Aktualisierung
+## 5. Aktualisierung
 
-Neue Programmversion = neue `AVTool.xlsm` mit leeren Bewegungsdaten. Eine automatische Datenübernahme aus einer
-älteren Datei ist **nicht implementiert**. Vorgehen bis dahin: Tabellenblätter über „Datentabellen einblenden"
-sichtbar machen und Bewegungsdaten blattweise in die neue Datei kopieren (identische Spaltenstruktur
-vorausgesetzt), oder die VBA-Module der bestehenden Datei im VBA-Editor durch die neuen Fassungen ersetzen.
+Neuen Programmordner `AVTool` über den alten kopieren; `AVTool-Daten` bleibt erhalten. Eine automatische
+Anpassung der Datenbank bei geänderter Tabellenstruktur ist noch **nicht** implementiert – vor einem Update
+sichern.
+
+## 6. Start aus dem Quelltext (für Entwickler)
+
+```
+cd app
+pip install -r requirements.txt pytest
+python -m pytest -q        # Tests
+python main.py             # Programm starten
+```
