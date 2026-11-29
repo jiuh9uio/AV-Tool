@@ -479,9 +479,10 @@ public class VorgangPage : UserControl
         _kat.SelectedIndex = 0;
         _kat.SelectionChanged += (_, _) => Ui.Guard(RefreshTiles);
         var left = new DockPanel();
-        _ksuche.Margin = new Thickness(0, 10, 0, 0);
-        DockPanel.SetDock(_ksuche, Dock.Bottom);
-        left.Children.Add(_ksuche);
+        var sf = Ui.Field("Suche", _ksuche);
+        sf.Margin = new Thickness(4, 8, 4, 0);
+        DockPanel.SetDock(sf, Dock.Bottom);
+        left.Children.Add(sf);
         left.Children.Add(_kat);
         _ksuche.TextChanged += (_, _) => Ui.Guard(RefreshTiles);
         var lc = Ui.Card(left);
@@ -499,10 +500,11 @@ public class VorgangPage : UserControl
         var right = new DockPanel();
         var summen = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
         var btns = new UniformGrid { Columns = 4, Margin = new Thickness(0, 0, -8, 8) };
+        btns.Resources.Add(typeof(Button), new Style(typeof(Button), Ui.Style("BtnBase")) { Setters = { new Setter(Control.PaddingProperty, new Thickness(4, 8, 4, 8)) } });
         btns.Children.Add(Ui.Btn("–", () => ChangeMenge(-1)));
         btns.Children.Add(Ui.Btn("+", () => ChangeMenge(1)));
         btns.Children.Add(Ui.Btn("Preis", EditPreis));
-        btns.Children.Add(Ui.Btn("Entfernen", RemovePos, "BtnDanger"));
+        btns.Children.Add(Ui.Btn("Löschen", RemovePos, "BtnDanger"));
         summen.Children.Add(btns);
         var ns = new DockPanel();
         var nsBtn = Ui.Btn("Übernehmen", ApplyNoShow, "BtnGold");
@@ -782,7 +784,7 @@ public class VorgangPage : UserControl
         paper.Padding = new Thickness(6);
         g.Children.Add(paper);
         var r = new DockPanel { Width = 470, Margin = new Thickness(16, 0, 0, 0) };
-        _vdetail.MinHeight = 250; _vdetail.MaxHeight = 320;
+        _vdetail.MinHeight = 120; _vdetail.Height = 210;
         DockPanel.SetDock(_vdetail, Dock.Bottom);
         r.Children.Add(_vdetail);
         var rb = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 8) };

@@ -5,6 +5,10 @@ Verträgen für Hotellerie und Gastronomie. **Eine eigenständige `AVTool.exe`**
 kein Excel, kein Browser, kein Server, keine .NET-Installation, vollständig offline nutzbar. Für Touch und Stift
 ausgelegt (Dell Latitude 7212 Rugged).
 
+![Absprache](docs/bilder/absprache.png)
+
+Weitere Ansichten (Aufnahmen vom Windows-Build-Server): [Übersicht](docs/bilder/uebersicht.png) · [Leistungen & Menü](docs/bilder/leistungen.png) · [Unterschrift](docs/bilder/unterschrift.png) · [Beispielvertrag (PDF)](docs/Beispiel_unterzeichneter_Vertrag.pdf)
+
 ## Funktionen
 
 - Übersicht mit zehn Kennzahlen (offene Absprachen, Unterschriften, Anzahlungen, Fristen, Risiken, Umsatz …)

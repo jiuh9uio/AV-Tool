@@ -47,7 +47,7 @@ public class DashboardPage : UserControl
             if (code == "UMSATZ") wert = Util.FmtEuro(Agreement.ErwarteterUmsatz());
             else { n = Agreement.KpiList(code).Count; wert = n.ToString(); }
             var sp = new StackPanel();
-            var num = new TextBlock { Text = wert, FontSize = code == "UMSATZ" ? 24 : 34, FontWeight = FontWeights.SemiBold, FontFamily = Ui.Res<FontFamily>("UiDisplay"),
+            var num = new TextBlock { Text = wert, FontSize = code == "UMSATZ" ? 21 : 34, FontWeight = FontWeights.SemiBold, FontFamily = Ui.Res<FontFamily>("UiDisplay"),
                                       Foreground = kritisch && n > 0 ? Ui.Brush("Danger") : Ui.Brush("Ink"), Margin = new Thickness(0, 0, 0, 2) };
             sp.Children.Add(num);
             var cap = Ui.Text(titel, "Hint");
