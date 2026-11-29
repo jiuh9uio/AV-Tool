@@ -425,7 +425,20 @@ public class VorgangPage : UserControl
         }
     }
 
-    private void RefreshRegelnLive() { SaveAbsprache(); RefreshRegeln(); }
+    private System.Windows.Threading.DispatcherTimer? _regelTimer;
+
+    /// <summary>Speichern und Regeln neu auswerten - verzoegert, damit schnelles Tippen auf +/- nicht jedes Mal rechnet.</summary>
+    private void RefreshRegelnLive()
+    {
+        if (Ui.TestMode) { SaveAbsprache(); RefreshRegeln(); return; }
+        if (_regelTimer == null)
+        {
+            _regelTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+            _regelTimer.Tick += (_, _) => { _regelTimer!.Stop(); if (_tab == 0) Ui.Guard(() => { SaveAbsprache(); RefreshRegeln(); }); };
+        }
+        _regelTimer.Stop();
+        _regelTimer.Start();
+    }
 
     private void RefreshRegeln()
     {

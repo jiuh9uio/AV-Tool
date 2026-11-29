@@ -131,7 +131,23 @@ public static class Ui
     }
     public static object? SelKey(ListBox l) => (l.SelectedItem as ListBoxItem)?.Tag;
 
-    public static BitmapSource Logo() => new BitmapImage(new Uri("pack://application:,,,/Assets/logo.png"));
+    private static readonly Dictionary<string, BitmapSource> BildCache = new();
+
+    /// <summary>Laedt ein eingebettetes Bild einmalig, in passender Groesse dekodiert und eingefroren (schnelles Zeichnen).</summary>
+    public static BitmapSource Bild(string name, int breite)
+    {
+        if (BildCache.TryGetValue(name, out var b)) return b;
+        var bi = new BitmapImage();
+        bi.BeginInit();
+        bi.UriSource = new Uri("pack://application:,,,/Assets/" + name);
+        bi.DecodePixelWidth = breite;
+        bi.CacheOption = BitmapCacheOption.OnLoad;
+        bi.EndInit();
+        bi.Freeze();
+        return BildCache[name] = bi;
+    }
+
+    public static BitmapSource Logo() => Bild("logo.png", 192);
 
     public static void Shot(FrameworkElement el, string path)
     {

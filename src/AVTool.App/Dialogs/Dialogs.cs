@@ -17,22 +17,19 @@ public class DialogBase : Window
 
     public DialogBase(string titel, double width, double height = double.NaN)
     {
+        // Kein transparentes Fenster: transparente Fenster zeichnet Windows ohne Grafikbeschleunigung (ruckelt, v. a. beim Unterschreiben).
         WindowStyle = WindowStyle.None;
-        AllowsTransparency = true;
-        Background = Brushes.Transparent;
+        Background = Ui.Brush("Surface");
         ShowInTaskbar = false;
         ResizeMode = ResizeMode.NoResize;
-        Width = width + 48;
-        if (double.IsNaN(height)) SizeToContent = SizeToContent.Height; else Height = height + 48;
+        Width = width + 58;
+        if (double.IsNaN(height)) SizeToContent = SizeToContent.Height; else Height = height + 50;
         FontFamily = Ui.Res<FontFamily>("Ui");
         var main = Application.Current.MainWindow;
         if (main != null && main.IsVisible && main != this) { Owner = main; WindowStartupLocation = WindowStartupLocation.CenterOwner; }
         else WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        var card = new Border
-        {
-            Background = Ui.Brush("Surface"), CornerRadius = new CornerRadius(20), Margin = new Thickness(24), Padding = new Thickness(28, 24, 28, 24),
-            Effect = Ui.Res<System.Windows.Media.Effects.Effect>("PopShadow")
-        };
+        SourceInitialized += (_, _) => RoundCorners();
+        var card = new Border { Background = Ui.Brush("Surface"), BorderBrush = Ui.Brush("LineStrong"), BorderThickness = new Thickness(1), Padding = new Thickness(28, 24, 28, 24) };
         var t = Ui.Text(titel, "H1");
         t.FontSize = 24;
         t.Margin = new Thickness(0, 0, 0, 14);
@@ -44,6 +41,21 @@ public class DialogBase : Window
         card.Child = Root;
         Content = card;
         KeyDown += (_, e) => { if (e.Key == Key.Escape) { DialogResult = false; } };
+    }
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+    /// <summary>Abgerundete Ecken und Schatten zeichnet Windows 11 selbst (grafikbeschleunigt).</summary>
+    private void RoundCorners()
+    {
+        try
+        {
+            var h = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            var rund = 2;   // DWMWCP_ROUND
+            DwmSetWindowAttribute(h, 33, ref rund, sizeof(int));
+        }
+        catch { /* aeltere Windows-Versionen: eckiges Fenster */ }
     }
 
     protected void SetBody(UIElement body) => Root.Children.Add(body);
@@ -140,7 +152,7 @@ public class PinDialog : DialogBase
             var bild = new Border
             {
                 CornerRadius = new CornerRadius(16), MinHeight = 490,
-                Background = new ImageBrush(new BitmapImage(new Uri("pack://application:,,,/Assets/start.png"))) { Stretch = Stretch.UniformToFill }
+                Background = new ImageBrush(Ui.Bild("start.png", 760)) { Stretch = Stretch.UniformToFill }
             };
             var claim = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(22, 0, 22, 20) };
             claim.Children.Add(new TextBlock { Text = "Von der Absprache zum Vertrag", Foreground = Brushes.White, FontSize = 19, FontWeight = FontWeights.SemiBold, FontFamily = Ui.Res<FontFamily>("UiDisplay") });

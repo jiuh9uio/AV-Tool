@@ -92,6 +92,8 @@ public partial class App : Application
             MainWindow = win;
             win.Show();
             void Shot(string name) { Pump(); Ui.Shot((FrameworkElement)win.Content, Path.Combine(shots, name + ".png")); }
+            var zeiten = new List<string>();
+            void Messen(string name, Action a) { var sw = System.Diagnostics.Stopwatch.StartNew(); a(); Pump(); zeiten.Add($"{name}: {sw.ElapsedMilliseconds} ms"); }
 
             schritt = "Daten";
             var kid = Agreement.NewKunde(new Row { ["Typ"] = "B2C", ["Anrede"] = "Frau", ["Vorname"] = "Erika", ["Nachname"] = "Mustermann", ["Strasse"] = "Hauptstraße 1", ["PLZ"] = "01067", ["Ort"] = "Dresden", ["Email"] = "kunde@example.org" });
@@ -104,24 +106,24 @@ public partial class App : Application
             Shot("01_uebersicht");
 
             schritt = "Vorgang oeffnen";
-            win.OpenVorgang(vid);
+            Messen("Vorgang öffnen", () => win.OpenVorgang(vid));
             var page = (VorgangPage)win.Current!;
             Shot("02_absprache_auftraggeber");
             page.ShowStep(2);
             Shot("03_absprache_gaeste_verpflegung");
             schritt = "Leistungen";
-            page.ShowTab(1);
-            foreach (var id in new[] { 1, 14, 20 }) page.AddLeistung(id);
+            Messen("Reiter Leistungen", () => page.ShowTab(1));
+            foreach (var id in new[] { 1, 14, 20 }) Messen("Leistung hinzufügen", () => page.AddLeistung(id));
             page.ApplyNoShow();
             Shot("04_leistungen_menue");
             page.ToggleKundenmodus();
             Shot("05_leistungen_kundenmodus");
             page.ToggleKundenmodus();
             schritt = "Kalkulation";
-            page.ShowTab(2);
+            Messen("Reiter Kalkulation", () => page.ShowTab(2));
             Shot("06_kalkulation");
             schritt = "Vertrag";
-            page.ShowTab(3);
+            Messen("Reiter Vertrag", () => page.ShowTab(3));
             Shot("07_vertrag_vorschau");
             page.SaveVersion();
             page.RunCheck();
@@ -129,7 +131,7 @@ public partial class App : Application
             page.Approve();
             var cid = Contract.LatestContractId(vid);
             schritt = "Abschluss";
-            page.ShowTab(5);
+            Messen("Reiter Abschluss", () => page.ShowTab(5));
             page.SetBestaetigt(true);
             foreach (var rolle in new[] { "KUNDE", "FIRMA" })
             {
@@ -148,10 +150,10 @@ public partial class App : Application
             File.Copy(c.S("PdfPfad"), Path.Combine(shots, "vertrag_unterzeichnet.pdf"), true);
             Shot("10_abschluss");
             schritt = "Akte";
-            page.ShowTab(4);
+            Messen("Reiter Akte", () => page.ShowTab(4));
             Shot("11_vorgangsakte");
             schritt = "Stammdaten";
-            win.ShowDashboard();
+            Messen("Übersicht", () => win.ShowDashboard());
             Shot("12_uebersicht_mit_vorgang");
             foreach (var (tbl, titel, recht) in new[] { ("tblKatalog", "Leistungen und Preise", "KATALOG_PFLEGEN"), ("tblRegeln", "Beratungsregeln", "RICHTLINIEN"), ("tblKlauseln", "Klauselbibliothek", "KLAUSELN_PFLEGEN"), ("tblRecht", "Rechtsdatenbank", "RECHT_PFLEGEN") })
             {
@@ -167,7 +169,7 @@ public partial class App : Application
             login.Show(); Pump();
             Ui.Shot((FrameworkElement)login.Content, Path.Combine(shots, "00_anmeldung.png"));
             login.Close();
-            File.WriteAllText(Path.Combine(dir, "selbsttest_ok.txt"), $"Selbsttest bestanden: {Path.GetFileName(c.S("PdfPfad"))} ({new FileInfo(c.S("PdfPfad")).Length} Bytes), PDF-Prüfwert {c.S("PdfHash")}\n");
+            File.WriteAllText(Path.Combine(dir, "selbsttest_ok.txt"), "" + $"Selbsttest bestanden: {Path.GetFileName(c.S("PdfPfad"))} ({new FileInfo(c.S("PdfPfad")).Length} Bytes), PDF-Prüfwert {c.S("PdfHash")}\nReaktionszeiten (inkl. Bildaufbau, jeweils erster Aufruf):\n  " + string.Join("\n  ", zeiten) + "\n");
             Db.CloseDb();
             return 0;
         }

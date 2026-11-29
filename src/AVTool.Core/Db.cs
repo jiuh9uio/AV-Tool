@@ -139,6 +139,7 @@ public static class Db
         _path = dbPath;
         Execute("PRAGMA foreign_keys = ON");
         Scalar(mem ? "PRAGMA journal_mode = MEMORY" : "PRAGMA journal_mode = WAL");
+        if (!mem) Execute("PRAGMA synchronous = NORMAL");   // mit WAL sicher gegen Programmabsturz, deutlich schnelleres Schreiben
         if (neu)
         {
             Create();
