@@ -21,10 +21,12 @@ public static class Rules
         var res = new List<Row>();
 
         // Eingebaute Prüfungen
-        if (v.N("Vegetarier") > 0 && !Catalog.HasKost(vid, "vegetarisch"))
+        // À la carte und ohne Speisen: die Gäste wählen selbst bzw. es gibt nichts zu wählen - keine Pflicht zur Alternative im Vertrag.
+        bool speisenwahl = !Catalog.IstAlaCarte(v.S("Serviceform")) && !string.Equals(v.S("Serviceform"), "Ohne", StringComparison.OrdinalIgnoreCase);
+        if (speisenwahl && v.N("Vegetarier") > 0 && !Catalog.HasKost(vid, "vegetarisch"))
             res.Add(Sys(1, "Vegetarische Gäste ohne passende Speise", "PFLICHT",
                 $"Angegeben: {NStr(v.N("Vegetarier"))} vegetarische Person(en), aber keine vegetarische Speise gewählt. Vegetarische Alternative aufnehmen."));
-        if (v.N("Veganer") > 0 && !Catalog.HasKost(vid, "vegan"))
+        if (speisenwahl && v.N("Veganer") > 0 && !Catalog.HasKost(vid, "vegan"))
             res.Add(Sys(2, "Vegane Gäste ohne passende Speise", "PFLICHT",
                 $"Angegeben: {NStr(v.N("Veganer"))} vegane Person(en), aber keine vegane Speise gewählt. Vegane Alternative aufnehmen."));
         if (v.N("Kinder") > 0 && v.N("MindestPersonen") > v.N("Personen") - v.N("Kinder"))

@@ -17,7 +17,17 @@ public static class Catalog
     };
     /// <summary>Gleichbedeutend mit <see cref="Kategorien"/> (Schreibweise der Vorlage).</summary>
     public static readonly string[] KATEGORIEN = Kategorien;
-    public static readonly string[] Gaenge = { "Vorspeise", "Zwischengang", "Hauptgang", "Dessert", "Buffetbaustein", "Kindergericht" };
+    public const string GangMenue = "Menü", GangBegruessung = "Begrüßungsgetränk", SfKleinesMenue = "Kleines Menü";
+    /// <summary>Buffetstufen in fester Reihenfolge (Wert des Felds Gang).</summary>
+    public static readonly string[] GangBuffet = { "Buffet Basis", "Buffet Standard", "Buffet Premium" };
+    /// <summary>Zuordnungen des Felds Gang: einzelne Gänge sowie vordefinierte Menüs, Buffetstufen und Begrüßungsgetränke.</summary>
+    public static readonly string[] Gaenge =
+    {
+        "Vorspeise", "Zwischengang", "Hauptgang", "Dessert", "Buffetbaustein", "Kindergericht",
+        GangMenue, "Buffet Basis", "Buffet Standard", "Buffet Premium", GangBegruessung,
+    };
+    /// <summary>Serviceformen (Feld Serviceform des Vorgangs).</summary>
+    public static readonly string[] Serviceformen = { "À-la-carte", SfKleinesMenue, "Menü", "Buffet", "Tagung", "Ohne" };
     public static readonly string[] MenuGaenge = { "Vorspeise", "Zwischengang", "Hauptgang", "Dessert" };
     public static readonly string[] Kostformen = { "vegetarisch", "vegan" };
 
@@ -311,6 +321,127 @@ public static class Catalog
         return res;
     }
 
+    // ================================================================ Speisen & Getränke (Schritt »Speisen & Getränke«)
+    public static bool IstAlaCarte(string? serviceform)
+    {
+        string s = Nz(serviceform).ToLowerInvariant().Replace(" ", "-");
+        return s.StartsWith("à-l") || s.StartsWith("a-l") || s.StartsWith("ala");
+    }
+
+    /// <summary>Gehört die Katalogleistung zu den Speisen-Pauschalen (vordefiniertes Menü oder Buffetstufe)?</summary>
+    public static bool IstSpeisenPauschale(Row? katalog) => katalog != null && (katalog.S("Gang") == GangMenue || GangBuffet.Contains(katalog.S("Gang")));
+
+    private static string Zeilen(string text) =>
+        string.Join("; ", Nz(text).Replace("\r", "").Split('\n').Select(x => x.Trim()).Where(x => x.Length > 0));
+
+    /// <summary>Beschreibung der Speisenabsprache für den Vertrag (Platzhalter SERVICEFORM): Serviceform, beim kleinen Menü die
+    /// eingetragenen Speisen, bei à la carte die Anmerkung.</summary>
+    public static string SpeisenText(Row v)
+    {
+        string sf = v.S("Serviceform");
+        if (sf == SfKleinesMenue) { string m = Zeilen(v.S("MenueText")); return m.Length > 0 ? sf + ": " + m : sf; }
+        if (IstAlaCarte(sf))
+        {
+            string h = Zeilen(v.S("SpeisenHinweis"));
+            return h.Length > 0 ? sf + " - " + h : sf;
+        }
+        return sf;
+    }
+
+    /// <summary>Absprache zum Begrüßungsgetränk für den Vertrag ("" = nichts vereinbart bzw. nicht besprochen).</summary>
+    public static string BegruessungText(Row v) => v.S("BegruessungArt") switch
+    {
+        "ARTIKEL" or "EIGEN" => v.S("BegruessungText").Trim().Length > 0 ? "Begrüßungsgetränk: " + Zeilen(v.S("BegruessungText")) : "",
+        "NEIN" => "Begrüßungsgetränk: keines",
+        _ => "",
+    };
+
+    private static double PersonenMenge(Row v) => v.N("Personen") > 0 ? v.N("Personen") : 1;
+
+    private static void SetHinweis(string vid, string kategorie, string hinweis)
+    {
+        foreach (var p in Positions(vid))
+            if (p.S("Kategorie") == kategorie && p.N("LeistungID") == 0) Db.Update("tblPositionen", p["ID"], new Row { ["Hinweis"] = hinweis });
+    }
+
+    /// <summary>Legt die Speisen des Vorgangs in einem Schritt fest. modus = Serviceform: "À-la-carte" (keine Artikelauswahl, text = Anmerkung),
+    /// "Kleines Menü" (text = Speisen, je Zeile ein Gang; preisNetto je Person optional), "Menü" / "Buffet" (leistungId = vordefiniertes Menü
+    /// bzw. Buffetstufe mit Pauschalpreis), "Tagung" (leistungId = Tagungspauschale), "Ohne". Die bisherige Speisenposition wird ersetzt.
+    /// Rückgabe: Hinweistext.</summary>
+    public static string SetSpeisen(string vid, string modus, int leistungId = 0, string? text = "", double preisNetto = 0)
+    {
+        var v = Agreement.GetVorgang(vid);
+        if (IstAlaCarte(modus)) modus = "À-la-carte";
+        if (!Serviceformen.Contains(modus)) throw new AppError("Unbekannte Auswahl für die Speisen: " + modus);
+        string alt = v.S("Serviceform");
+        text = Nz(text).Replace("\r\n", "\n").Trim();
+        Row? it = null;
+        if (leistungId > 0)
+        {
+            it = GetItem(leistungId);
+            bool passt = modus switch
+            {
+                "Menü" => it.S("Gang") == GangMenue,
+                "Buffet" => GangBuffet.Contains(it.S("Gang")),
+                "Tagung" => it.S("Kategorie") == "Tagungspauschalen",
+                _ => false,
+            };
+            if (!passt) throw new AppError($"»{it.S("Bezeichnung")}« passt nicht zur Auswahl »{modus}«.");
+        }
+        // bisherige Speisenposition(en) entfernen: Menü-/Buffetpauschalen, individuelles (kleines) Menü, bei Tagung die Tagungspauschale
+        bool tagung = modus == "Tagung" || alt == "Tagung";
+        foreach (var p in Positions(vid))
+        {
+            var k = p.N("LeistungID") > 0 ? Db.Get("tblKatalog", p["LeistungID"]) : null;
+            bool weg = IstSpeisenPauschale(k) || (p.N("LeistungID") == 0 && p.S("Kategorie") == "Speisen") || (tagung && p.S("Kategorie") == "Tagungspauschalen");
+            if (weg && (it == null || p.I("LeistungID") != leistungId)) RemovePosition(p.I("ID"));
+        }
+        v["Serviceform"] = modus;
+        if (modus == SfKleinesMenue) v["MenueText"] = text;
+        if (modus == "À-la-carte") v["SpeisenHinweis"] = text;
+        Agreement.SaveVorgang(v);
+        string hinweis = "";
+        if (it != null) hinweis = AddPosition(vid, leistungId);
+        else if (modus == SfKleinesMenue && preisNetto > 0)
+        {
+            SetIndividuellePosition(vid, "Speisen", SfKleinesMenue, preisNetto, Db.CfgN("KALK_UST_SPEISEN"), PersonenMenge(v), "Person");
+            SetHinweis(vid, "Speisen", Zeilen(text));
+        }
+        return hinweis;
+    }
+
+    /// <summary>Legt das Begrüßungsgetränk fest. art: "NEIN", "ARTIKEL" (leistungId = Katalogartikel mit Gang »Begrüßungsgetränk«),
+    /// "EIGEN" (text = eigene Absprache, preisNetto je Person optional) oder "" (noch nicht besprochen). Ersetzt die bisherige Position.</summary>
+    public static string SetBegruessung(string vid, string art, int leistungId = 0, string? text = "", double preisNetto = 0)
+    {
+        var v = Agreement.GetVorgang(vid);
+        art = Nz(art).ToUpperInvariant();
+        if (art is not ("" or "NEIN" or "ARTIKEL" or "EIGEN")) throw new AppError("Unbekannte Auswahl für das Begrüßungsgetränk.");
+        text = Nz(text).Replace("\r\n", "\n").Trim();
+        Row? it = null;
+        if (art == "ARTIKEL")
+        {
+            it = GetItem(leistungId);
+            if (it.S("Gang") != GangBegruessung) throw new AppError($"»{it.S("Bezeichnung")}« ist kein Begrüßungsgetränk.");
+        }
+        foreach (var p in Positions(vid))
+        {
+            var k = p.N("LeistungID") > 0 ? Db.Get("tblKatalog", p["LeistungID"]) : null;
+            bool weg = (k != null && k.S("Gang") == GangBegruessung) || (p.N("LeistungID") == 0 && p.S("Kategorie") == "Getränkepauschalen");
+            if (weg && (it == null || p.I("LeistungID") != leistungId)) RemovePosition(p.I("ID"));
+        }
+        v["BegruessungArt"] = art;
+        v["BegruessungText"] = art == "ARTIKEL" ? it!.S("Bezeichnung") : art == "EIGEN" ? text : "";
+        Agreement.SaveVorgang(v);
+        if (it != null) return AddPosition(vid, leistungId);
+        if (art == "EIGEN" && preisNetto > 0)
+        {
+            SetIndividuellePosition(vid, "Getränkepauschalen", GangBegruessung, preisNetto, Db.CfgN("KALK_UST_STANDARD"), PersonenMenge(v), "Person");
+            SetHinweis(vid, "Getränkepauschalen", Zeilen(text));
+        }
+        return "";
+    }
+
     public static bool HasKategorie(string vid, string kategorie) => Positions(vid).Any(p => p.S("Kategorie") == kategorie);
 
     /// <summary>Anzahl der gewählten Positionen, deren Katalogleistung einem Menügang (Vorspeise, Zwischengang, Hauptgang, Dessert) zugeordnet ist.</summary>
@@ -328,9 +459,19 @@ public static class Catalog
     /// <summary>Ist eine Position mit der angegebenen Kost gewählt? "vegetarisch" wird auch durch vegane Leistungen erfüllt.</summary>
     public static bool HasKost(string vid, string kost)
     {
+        // Pauschalmenüs, Buffets und das kleine Menü tragen keine Kostform: dort zählt, was in der Beschreibung bzw. bei den Speisen steht.
+        string wort = kost.ToLowerInvariant() == "vegan" ? "vegan" : "veget";
+        var vg = Db.Get("tblVorgaenge", vid);
+        if (vg != null && vg.S("Serviceform") == SfKleinesMenue
+            && (vg.S("MenueText").ToLowerInvariant().Contains(wort) || (wort == "veget" && vg.S("MenueText").ToLowerInvariant().Contains("vegan")))) return true;
         foreach (var p in Positions(vid))
         {
             var k = Db.Get("tblKatalog", p["LeistungID"]);
+            if (IstSpeisenPauschale(k))
+            {
+                string b = (p.S("Bezeichnung") + " " + p.S("Hinweis")).ToLowerInvariant();
+                if (b.Contains(wort) || (wort == "veget" && b.Contains("vegan"))) return true;
+            }
             if (k == null) continue;
             string ko = k.S("Kost").ToLowerInvariant();
             if (ko == kost.ToLowerInvariant() || (kost.ToLowerInvariant() == "vegetarisch" && ko == "vegan")) return true;

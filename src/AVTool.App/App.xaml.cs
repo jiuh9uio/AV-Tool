@@ -64,6 +64,8 @@ public partial class App : Application
             Db.OpenDb(pfad);
             Paths.EnsureFolders();
             if (neu) Setup.BeispieleEntfernen(true);    // Neuinstallation beginnt leer: keine Beispielwerte
+            // Einmalig: mitgelieferte Beispielartikel entfernen (selbst angelegte und umbenannte bleiben, verwendete werden abgeschaltet)
+            if (Db.Cfg("SYS_BEISPIELARTIKEL_ENTFERNT") != "1") { Setup.BeispielartikelEntfernen(); Db.SetCfg("SYS_BEISPIELARTIKEL_ENTFERNT", "1"); }
             try { LegalKb.SyncFromData(); } catch (Exception ex) { Audit.LogEvent("FEHLER", "Rechtsdatenbank", "", ex.Message); }
         }
         catch (Exception ex)

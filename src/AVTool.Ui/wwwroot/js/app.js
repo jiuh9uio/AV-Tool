@@ -137,11 +137,15 @@ route('artikel', async a => {
   const d = await call('artikel.list', { kat: artKat });
   artKat = d.kat;
   setNav('artikel');
+  const bereich = b => html`<button class="kat row${b.tag === d.kat ? ' on' : ''}" data-a="a-kat" data-kat="${b.tag}"><span class="grow cut">${b.text}</span><span class="hint">${b.n}</span></button>`;
+  const oben = d.bereiche.filter(b => b.oben);
   mainEl().innerHTML = html`<div class="page">
-    <div class="page-head"><div><h1>Artikel &amp; Preise</h1><div class="hint">Links den Bereich antippen. Einen Artikel antippen, um ihn zu ändern – oder »Neuer Artikel«.</div></div>
-      <div class="btns"><button class="btn primary big" data-a="a-edit" data-id="0">${icon('plus')} Neuer Artikel</button></div></div>
+    <div class="page-head"><div><h1>Artikel &amp; Preise</h1><div class="hint">Links den Bereich antippen. Einen Eintrag antippen, um ihn zu ändern – oder rechts »${d.neu}«.</div></div>
+      <div class="btns"><button class="btn primary big" data-a="a-edit" data-id="0">${icon('plus')} ${d.neu}</button></div></div>
     <div class="split grow" style="grid-template-columns:250px minmax(0,1fr)">
-      <div class="card col" style="padding:14px 10px"><h2 style="padding:0 8px">Bereiche</h2><div class="scroll grow col">${d.bereiche.map(b => html`<button class="kat row${b.tag === d.kat ? ' on' : ''}" data-a="a-kat" data-kat="${b.tag}"><span class="grow cut">${b.text}</span><span class="hint">${b.n}</span></button>`)}</div></div>
+      <div class="card col" style="padding:14px 10px"><div class="scroll grow col">
+        ${oben.length ? html`<div class="eyebrow" style="padding:2px 10px 4px">Speisen &amp; Getränke</div>${oben.map(bereich)}<div class="eyebrow" style="padding:12px 10px 4px">Weitere Leistungen</div>` : ''}
+        ${d.bereiche.filter(b => !b.oben).map(bereich)}</div></div>
       <div class="card col" style="padding:14px 16px"><h2>${d.titel}</h2><div class="scroll grow list" id="a-liste">${d.items.length ? d.items.map(i => html`<button class="li" data-a="a-edit" data-id="${i.id}" style="${i.aktiv ? '' : 'opacity:.55'}">
           <span class="grow" style="min-width:0"><div class="t1">${i.name}</div><div class="t2">${i.unter}</div></span>
           <span style="text-align:right;flex:none"><div style="font-weight:600;font-size:17px;color:var(--primary)">${i.brutto}</div><div class="hint" style="font-size:12.5px">${i.netto}</div></span>
@@ -151,38 +155,45 @@ route('artikel', async a => {
 on('a-kat', el => go('artikel', { kat: el.dataset.kat }));
 on('a-edit', async el => { if (await artikelDialog(+el.dataset.id, artKat, '')) await go('artikel'); });
 
-/** Artikel anlegen oder ändern – wenige Felder, Preise und Mengen ohne Tastatur. Rückgabe: true, wenn gespeichert. */
-export async function artikelDialog(id, kat, gang) {
-  const d = await call('artikel.form', { id, kat, gang });
-  const w = d.werte;
+/** Artikel anlegen oder ändern – wenige Felder, Preise und Mengen ohne Tastatur. Menüs, Buffets und Begrüßungsgetränke
+ *  (kat = "G:Menü" | "G:Buffet" | "G:Begrüßungsgetränk" bzw. vorhandener Artikel dieser Art) haben einen verkürzten Dialog.
+ *  Rückgabe: true, wenn gespeichert. */
+export async function artikelDialog(id, kat, gang, stufe = '') {
+  const d = await call('artikel.form', { id, kat, gang, stufe });
+  const w = d.werte, einfach = d.einfach;
   let netto = w.netto;            // maßgeblich; ändert sich nur, wenn Preis oder Steuersatz wirklich geändert werden
   const faktor = ust => 1 + (+ust || 0) / 100;
   const O = l => l.map(x => ({ v: x, t: x || '–' }));
-  const r = await modal({
-    title: d.titel, width: 920,
-    body: html`<div class="fgrid">
-      ${field({ id: 'name', typ: 'text', label: 'Bezeichnung', wert: w.name, span: 7 })}
-      ${field({ id: 'kat', typ: 'select', label: 'Bereich', wert: w.kat, span: 5, opt: O(d.kategorien) })}
-      ${field({ id: 'preis', typ: 'num', label: 'Preis', wert: round2(w.netto * faktor(w.ust)), span: 3, titel: 'Preis in Euro', einheit: '€' })}
+  const preisFelder = label => html`
+      ${field({ id: 'preis', typ: 'num', label, wert: round2(w.netto * faktor(w.ust)), span: 3, titel: 'Preis in Euro', einheit: '€' })}
       ${field({ id: 'art', typ: 'choice', label: 'Preis ist', wert: 'B', span: 4, opt: [{ v: 'B', t: 'inkl. MwSt.' }, { v: 'N', t: 'netto' }] })}
       ${field({ id: 'ust', typ: 'choice', label: 'Mehrwertsteuer', wert: w.ust, span: 5, opt: [{ v: '7', t: '7 %' }, { v: '19', t: '19 %' }, { v: '0', t: '0 %' }] })}
-      <div class="s12 hint" id="ad-info" style="margin-top:-4px"></div>
+      <div class="s12 hint" id="ad-info" style="margin-top:-4px"></div>`;
+  const body = einfach ? html`<div class="fgrid">
+      ${field({ id: 'name', typ: 'text', label: 'Bezeichnung', wert: w.name, span: 12 })}
+      ${einfach === 'BUFFET' ? field({ id: 'stufe', typ: 'choice', label: 'Stufe', wert: w.stufe, span: 12, opt: d.stufen }) : ''}
+      ${field({ id: 'beschr', typ: 'area', label: 'Was ist enthalten?', wert: w.beschr, span: 12 })}
+      ${preisFelder('Preis je Person')}
+      ${field({ id: 'aktiv', typ: 'check', label: 'Aktiv (wird angeboten)', wert: w.aktiv, span: 6 })}
+      ${d.hatKalkulation ? field({ id: 'kosten', typ: 'num', label: 'Eigene Kosten je Person (intern)', wert: w.kosten, span: 6, titel: 'Eigene Kosten je Person in Euro', einheit: '€' }) : ''}
+    </div>` : html`<div class="fgrid">
+      ${field({ id: 'name', typ: 'text', label: 'Bezeichnung', wert: w.name, span: 7 })}
+      ${field({ id: 'kat', typ: 'select', label: 'Bereich', wert: w.kat, span: 5, opt: O(d.kategorien) })}
+      ${preisFelder('Preis')}
       ${field({ id: 'einheit', typ: 'choice', label: 'Abrechnung je', wert: w.einheit, span: 12, opt: O(d.einheiten) })}
-      <div class="s12 fgrid" id="ad-speise">
-        ${field({ id: 'gang', typ: 'select', label: 'Gang (für die Menüauswahl)', wert: w.gang, span: 5, opt: d.gaenge.map(g => ({ v: g, t: g || 'kein Gang' })) })}
-        ${field({ id: 'kost', typ: 'choice', label: 'Kostform', wert: w.kost, span: 7, opt: [{ v: '', t: 'normal' }, { v: 'vegetarisch', t: 'vegetarisch' }, { v: 'vegan', t: 'vegan' }] })}</div>
       ${field({ id: 'beschr', typ: 'text', label: 'Beschreibung (erscheint im Vertrag)', wert: w.beschr, span: 12 })}
       ${field({ id: 'schnell', typ: 'check', label: 'In der Schnellwahl zeigen', wert: w.schnell, span: 6 })}
       ${field({ id: 'aktiv', typ: 'check', label: 'Aktiv (wird angeboten)', wert: w.aktiv, span: 6 })}
       <div class="s12 fgrid" id="ad-mehr" hidden>
         ${d.hatKalkulation ? field({ id: 'kosten', typ: 'num', label: 'Eigene Kosten je Einheit (intern)', wert: w.kosten, span: 5, titel: 'Eigene Kosten je Einheit in Euro', einheit: '€' }) : ''}
         ${field({ id: 'mind', typ: 'stepper', label: 'Mindestmenge', wert: w.mind, span: 4 })}</div>
-    </div>`,
-    foot: html`<button class="btn ghost left" id="ad-mehrbtn">Weitere Angaben</button><button class="btn ghost" data-close="">Abbrechen</button><button class="btn primary" id="ad-ok" style="min-width:190px">Speichern</button>`,
+    </div>`;
+  const r = await modal({
+    title: d.titel, width: einfach ? 860 : 920, body,
+    foot: html`${einfach ? '' : html`<button class="btn ghost left" id="ad-mehrbtn">Weitere Angaben</button>`}<button class="btn ghost" data-close="">Abbrechen</button><button class="btn primary" id="ad-ok" style="min-width:190px">Speichern</button>`,
     setup(el, close) {
       const zeigen = () => {
         const v = collect(el);
-        $('#ad-speise', el).hidden = v.kat !== 'Speisen';
         const b = round2(netto * faktor(v.ust));
         $('#ad-info', el).textContent = netto > 0 ? `Privatkunden sehen ${fmtEuro(b)} (inkl. MwSt.), Geschäftskunden ${fmtEuro(netto)} netto – jeweils als unverbindliche Preisempfehlung.` : 'Bitte den Preis antippen und eingeben.';
       };
@@ -193,10 +204,14 @@ export async function artikelDialog(id, kat, gang) {
         else if (ev.detail.id === 'art') setNum($('[data-f="preis"]', el), round2(v.art === 'B' ? netto * f : netto));
         zeigen();
       });
-      $('#ad-mehrbtn', el).addEventListener('click', () => { const m = $('#ad-mehr', el); m.hidden = !m.hidden; });
+      if (!einfach) $('#ad-mehrbtn', el).addEventListener('click', () => { const m = $('#ad-mehr', el); m.hidden = !m.hidden; });
       $('#ad-ok', el).addEventListener('click', () => guard(async () => {
         const v = collect(el);
-        const res = await call('artikel.save', { id, name: v.name, beschr: v.beschr, kat: v.kat, ust: v.ust, netto, einheit: v.einheit, gang: v.gang, kost: v.kost, schnell: v.schnell, aktiv: v.aktiv, kosten: v.kosten ?? w.kosten, mind: v.mind });
+        const a = einfach
+          ? { id, einfach, stufe: v.stufe || '', name: v.name, beschr: v.beschr, ust: v.ust, netto, aktiv: v.aktiv, kosten: v.kosten ?? w.kosten }
+          : { id, name: v.name, beschr: v.beschr, kat: v.kat, ust: v.ust, netto, einheit: v.einheit, schnell: v.schnell, aktiv: v.aktiv, kosten: v.kosten ?? w.kosten, mind: v.mind };
+        let res = await call('artikel.save', a);
+        if (res.frage) { if (!await ask(res.frage)) return; res = await call('artikel.save', { ...a, ersetzen: true }); }
         close('ok');
         if (res.meldung) await info(res.meldung);
       }));

@@ -5,22 +5,39 @@ namespace AVTool.Ui;
 public static partial class UiApi
 {
     // ================================================================ Artikel & Preise
+    /// <summary>Die drei einfachen Bereiche oben in »Artikel & Preise« (Zuordnung über das Feld Gang).</summary>
+    private static readonly (string Tag, string Text, string Einfach, string Angebot, string Neu, string Leer)[] Speisebereiche =
+    {
+        ("G:Menü", "Menüs", "MENUE", "SPEISEN", "Neues Menü", "Noch kein Menü angelegt. Tippen Sie auf »＋ Neues Menü« und tragen Sie Name, Inhalt und Preis je Person ein."),
+        ("G:Buffet", "Buffets", "BUFFET", "SPEISEN", "Neues Buffet", "Noch kein Buffet angelegt. Tippen Sie auf »＋ Neues Buffet« – je Stufe (Basis, Standard, Premium) ein Buffet mit Inhalt und Preis je Person."),
+        ("G:Begrüßungsgetränk", "Begrüßungsgetränke", "BEGRUESSUNG", "GETRAENKE", "Neues Begrüßungsgetränk", "Noch kein Begrüßungsgetränk angelegt. Tippen Sie auf »＋ Neues Begrüßungsgetränk« (z. B. Sekt oder Aperitif)."),
+    };
+
+    private static string Einfach(Row r) => r.S("Gang") == Catalog.GangMenue ? "MENUE" : Catalog.GangBuffet.Contains(r.S("Gang")) ? "BUFFET" : r.S("Gang") == Catalog.GangBegruessung ? "BEGRUESSUNG" : "";
+
     private static object ArtikelListe(string kat)
     {
         var alle = Db.AllRows("tblKatalog", "ID");
         var kategorien = Setup.Kategorien();
-        if (kat.Length > 0 && !kategorien.Contains(kat)) kat = "";
-        var bereiche = new List<object> { new { text = "Alle Artikel", tag = "", n = alle.Count } };
-        foreach (var k in kategorien) bereiche.Add(new { text = k, tag = k, n = alle.Count(r => r.S("Kategorie") == k) });
+        var bereich = Speisebereiche.FirstOrDefault(x => x.Tag == kat && Setup.Hat(x.Angebot));
+        if (bereich.Tag == null && kat.Length > 0 && !kategorien.Contains(kat)) kat = "";
+        var bereiche = new List<object>();
+        foreach (var x in Speisebereiche.Where(x => Setup.Hat(x.Angebot)))
+            bereiche.Add(new { text = x.Text, tag = x.Tag, n = alle.Count(r => Einfach(r) == x.Einfach), oben = true });
+        bereiche.Add(new { text = "Alle Artikel", tag = "", n = alle.Count, oben = false });
+        foreach (var k in kategorien) bereiche.Add(new { text = k, tag = k, n = alle.Count(r => r.S("Kategorie") == k), oben = false });
         var items = new List<object>();
-        foreach (var r in alle.Where(r => kat.Length == 0 || r.S("Kategorie") == kat).OrderBy(r => r.N("Aktiv") == 1 ? 0 : 1))
+        IEnumerable<Row> rows = bereich.Tag != null ? alle.Where(r => Einfach(r) == bereich.Einfach) : alle.Where(r => kat.Length == 0 || r.S("Kategorie") == kat);
+        if (bereich.Einfach == "BUFFET") rows = rows.OrderBy(r => Array.IndexOf(Catalog.GangBuffet, r.S("Gang")));
+        foreach (var r in rows.OrderBy(r => r.N("Aktiv") == 1 ? 0 : 1))
         {
             var aktiv = r.N("Aktiv") == 1;
+            var einfach = Einfach(r);
             items.Add(new
             {
                 id = r.I("ID"), aktiv,
                 name = r.S("Bezeichnung") + (r.N("Schnellwahl") == 1 ? "  ★" : "") + (aktiv ? "" : "  (nicht aktiv)"),
-                unter = string.Join(" · ", new[] { kat.Length == 0 ? r.S("Kategorie") : "", r.S("Gang"), r.S("Kost"), r.S("Beschreibung") }.Where(x => x.Length > 0)),
+                unter = string.Join(" · ", new[] { kat.Length == 0 ? r.S("Kategorie") : "", einfach == "MENUE" && bereich.Tag != null ? "" : r.S("Gang"), r.S("Kost"), r.S("Beschreibung").Replace("\n", ", ") }.Where(x => x.Length > 0)),
                 brutto = Eur(Util.Round2(r.N("NettoVK") * (1 + r.N("UStSatz") / 100))),
                 netto = Eur(r.N("NettoVK")) + " netto",
                 einheit = "je " + r.S("Einheit"),
@@ -29,15 +46,26 @@ public static partial class UiApi
         return new
         {
             bereiche, kat, items,
-            titel = kat.Length == 0 ? "Alle Artikel" : kat,
-            leer = kat.Length == 0 ? "Noch keine Artikel. Tippen Sie oben rechts auf »＋ Neuer Artikel«." : "In diesem Bereich gibt es noch keine Artikel. Tippen Sie auf »＋ Neuer Artikel«.",
+            titel = bereich.Tag != null ? bereich.Text : kat.Length == 0 ? "Alle Artikel" : kat,
+            neu = bereich.Tag != null ? bereich.Neu : "Neuer Artikel",
+            leer = bereich.Tag != null ? bereich.Leer
+                : kat.Length == 0 ? "Noch keine Artikel. Tippen Sie oben rechts auf »＋ Neuer Artikel« – oder wählen Sie links Menüs, Buffets oder Begrüßungsgetränke."
+                : "In diesem Bereich gibt es noch keine Artikel. Tippen Sie auf »＋ Neuer Artikel«.",
             pflegen = Security.Can("KATALOG_PFLEGEN"),
         };
     }
 
     private static Row ArtikelNeu(string kategorie, string gang) => new()
     {
-        ["Kategorie"] = kategorie.Length > 0 ? kategorie : Setup.Kategorien().FirstOrDefault() ?? "Speisen", ["Gang"] = gang, ["UStSatz"] = 19.0,
+        ["Kategorie"] = kategorie.Length > 0 && !kategorie.StartsWith("G:") ? kategorie : Setup.Kategorien().FirstOrDefault() ?? "Speisen", ["Gang"] = gang, ["UStSatz"] = 19.0,
+        ["Einheit"] = "Person", ["Aktiv"] = 1, ["Mindestmenge"] = 1, ["Mindestmarge"] = Db.CfgN("POL_MIN_MARGE"),
+    };
+
+    private static Row ArtikelNeuEinfach(string einfach, string stufe) => new()
+    {
+        ["Kategorie"] = einfach == "BEGRUESSUNG" ? "Getränkepauschalen" : "Speisen",
+        ["Gang"] = einfach == "MENUE" ? Catalog.GangMenue : einfach == "BEGRUESSUNG" ? Catalog.GangBegruessung : Catalog.GangBuffet.Contains(stufe) ? stufe : "",
+        ["UStSatz"] = einfach == "BEGRUESSUNG" ? Db.CfgN("KALK_UST_STANDARD") : Db.CfgN("KALK_UST_SPEISEN"),
         ["Einheit"] = "Person", ["Aktiv"] = 1, ["Mindestmenge"] = 1, ["Mindestmarge"] = Db.CfgN("POL_MIN_MARGE"),
     };
 
@@ -144,23 +172,28 @@ public static partial class UiApi
             Security.Require("KATALOG_PFLEGEN");
             var id = a.I("id");
             var kategorien = Setup.Kategorien();
-            if (id == 0 && kategorien.Count == 0) throw new AppError("Bitte zuerst unter Einstellungen > »Was rechne ich ab?« antippen, was Sie anbieten.");
-            var r = id == 0 ? ArtikelNeu(a.S("kat"), a.S("gang")) : Catalog.GetItem(id);
+            var einfach = id == 0 ? (Speisebereiche.FirstOrDefault(x => x.Tag == a.S("kat")).Einfach ?? a.S("einfach")) : Einfach(Catalog.GetItem(id));
+            if (einfach is not ("MENUE" or "BUFFET" or "BEGRUESSUNG")) einfach = "";
+            if (id == 0 && einfach.Length == 0 && kategorien.Count == 0) throw new AppError("Bitte zuerst unter Einstellungen > »Was rechne ich ab?« antippen, was Sie anbieten.");
+            var r = id != 0 ? Catalog.GetItem(id) : einfach.Length > 0 ? ArtikelNeuEinfach(einfach, a.S("stufe")) : ArtikelNeu(a.S("kat"), a.S("gang"));
             if (!kategorien.Contains(r.S("Kategorie"))) kategorien.Add(r.S("Kategorie"));
             var ust = r.N("UStSatz");
             var einheiten = Setup.Hat("STUNDEN") ? new[] { "Person", "Stück", "Stunde", "Pauschal" } : new[] { "Person", "Stück", "Pauschal" };
             var einheit = Util.Nz(r.S("Einheit"), "Person");
+            var was = einfach == "MENUE" ? "Menü" : einfach == "BUFFET" ? "Buffet" : einfach == "BEGRUESSUNG" ? "Begrüßungsgetränk" : "Artikel";
             return new
             {
-                id,
-                titel = id == 0 ? "Neuer Artikel" : "Artikel ändern",
+                id, einfach,
+                titel = id == 0 ? (einfach is "MENUE" or "BUFFET" or "BEGRUESSUNG" ? "Neues " + was : "Neuer Artikel") : was + " ändern",
                 kategorien,
                 gaenge = new[] { "" }.Concat(Catalog.Gaenge).ToList(),
+                stufen = Catalog.GangBuffet.Select(g => new { v = g, t = g["Buffet ".Length..] }).ToList(),
                 einheiten = einheiten.Contains(einheit) ? einheiten : einheiten.Append(einheit).ToArray(),
                 hatKalkulation = Setup.Hat("KALKULATION"),
                 werte = new
                 {
                     name = r.S("Bezeichnung"), beschr = r.S("Beschreibung"), kat = r.S("Kategorie"), gang = r.S("Gang"),
+                    stufe = Catalog.GangBuffet.Contains(r.S("Gang")) ? r.S("Gang") : "",
                     ust = ust == 7 ? "7" : ust == 0 ? "0" : "19",
                     netto = r.N("NettoVK"), einheit, kost = r.S("Kost"),
                     schnell = r.N("Schnellwahl") == 1, aktiv = r.N("Aktiv") == 1, kosten = r.N("Selbstkosten"), mind = Math.Max(1, r.I("Mindestmenge")),
@@ -171,27 +204,59 @@ public static partial class UiApi
         {
             Security.Require("KATALOG_PFLEGEN");
             var id = a.I("id");
-            var r = id == 0 ? ArtikelNeu(a.S("kat"), "") : Catalog.GetItem(id);
             if (a.S("name").Trim().Length == 0) throw new AppError("Bitte eine Bezeichnung eingeben.");
-            var kat = a.S("kat");
-            if (kat.Length == 0) throw new AppError("Bitte einen Bereich wählen.");
-            var speise = kat == "Speisen";
             var netto = a.N("netto");
-            r["Bezeichnung"] = a.S("name").Trim();
-            r["Beschreibung"] = a.S("beschr").Trim();
-            r["Kategorie"] = kat;
-            r["UStSatz"] = Util.ToNum(a.S("ust"));
-            r["NettoVK"] = netto;
-            r["UVP"] = netto;
-            r["Einheit"] = a.S("einheit").Length > 0 ? a.S("einheit") : "Pauschal";
-            r["Gang"] = speise ? a.S("gang") : "";
-            r["Kost"] = speise ? a.S("kost") : "";
-            r["Schnellwahl"] = a.B("schnell") ? 1 : 0;
-            r["Aktiv"] = a.B("aktiv") ? 1 : 0;
-            r["Selbstkosten"] = a.N("kosten");
-            r["Mindestmenge"] = Math.Max(1, a.I("mind", 1));
+            var einfach = id != 0 ? Einfach(Catalog.GetItem(id)) : a.S("einfach");
+            Row r;
+            if (einfach is "MENUE" or "BUFFET" or "BEGRUESSUNG")
+            {
+                // Menü, Buffet oder Begrüßungsgetränk: wenige Felder, immer je Person
+                var stufe = a.S("stufe");
+                if (einfach == "BUFFET" && !Catalog.GangBuffet.Contains(stufe)) throw new AppError("Bitte die Stufe des Buffets wählen: Basis, Standard oder Premium.");
+                r = id == 0 ? ArtikelNeuEinfach(einfach, stufe) : Catalog.GetItem(id);
+                if (einfach == "BUFFET")
+                {
+                    var andere = Db.AllRows("tblKatalog").Where(x => x.S("Gang") == stufe && x.N("Aktiv") == 1 && x.I("ID") != id).ToList();
+                    if (andere.Count > 0 && a.B("aktiv"))
+                    {
+                        if (!a.B("ersetzen"))
+                            return new { meldung = "", frage = $"Für die Stufe »{stufe["Buffet ".Length..]}« gibt es bereits »{andere[0].S("Bezeichnung")}«. Je Stufe wird ein Buffet angeboten. Das bisherige abschalten und durch dieses ersetzen?" };
+                        foreach (var x in andere) Db.Update("tblKatalog", x["ID"], new Row { ["Aktiv"] = 0 });
+                    }
+                    r["Gang"] = stufe;
+                }
+                r["Bezeichnung"] = a.S("name").Trim();
+                r["Beschreibung"] = a.S("beschr").Replace("\r\n", "\n").Trim();
+                r["UStSatz"] = Util.ToNum(a.S("ust"));
+                r["NettoVK"] = netto;
+                r["UVP"] = netto;
+                r["Einheit"] = "Person";
+                r["Aktiv"] = a.B("aktiv") ? 1 : 0;
+                if (a.Has("kosten")) r["Selbstkosten"] = a.N("kosten");
+            }
+            else
+            {
+                r = id == 0 ? ArtikelNeu(a.S("kat"), "") : Catalog.GetItem(id);
+                var kat = a.S("kat");
+                if (kat.Length == 0) throw new AppError("Bitte einen Bereich wählen.");
+                var speise = kat == "Speisen";
+                r["Bezeichnung"] = a.S("name").Trim();
+                r["Beschreibung"] = a.S("beschr").Trim();
+                r["Kategorie"] = kat;
+                r["UStSatz"] = Util.ToNum(a.S("ust"));
+                r["NettoVK"] = netto;
+                r["UVP"] = netto;
+                r["Einheit"] = a.S("einheit").Length > 0 ? a.S("einheit") : "Pauschal";
+                // Gang und Kostform werden im Dialog nicht mehr abgefragt; vorhandene Angaben bleiben erhalten (nur bei Speisen).
+                r["Gang"] = speise ? (a.Has("gang") ? a.S("gang") : r.S("Gang")) : "";
+                r["Kost"] = speise ? (a.Has("kost") ? a.S("kost") : r.S("Kost")) : "";
+                r["Schnellwahl"] = a.B("schnell") ? 1 : 0;
+                r["Aktiv"] = a.B("aktiv") ? 1 : 0;
+                r["Selbstkosten"] = a.N("kosten");
+                r["Mindestmenge"] = Math.Max(1, a.I("mind", 1));
+            }
             var warn = Catalog.SaveItem(r);
-            return new { meldung = warn.Length > 0 ? "Gespeichert. Hinweis: " + warn : "" };
+            return new { meldung = warn.Length > 0 ? "Gespeichert. Hinweis: " + warn : "", frage = "" };
         };
 
         M["settings.get"] = _ => SettingsData();

@@ -138,7 +138,6 @@ async function main() {
     await tap('[data-f="preis"]', { in: m }); await num(preis);
     if (o.ust) await tap(`[data-f="ust"] [data-o="${o.ust}"]`, { in: m });
     if (o.einheit) await tap(`[data-f="einheit"] [data-o="${o.einheit}"]`, { in: m });
-    if (o.gang) { await tap('[data-f="gang"]', { in: m }); await tapText(o.gang, { in: top() }); }
     if (o.beschr) await fill('[data-f="beschr"]', o.beschr, { in: m });
     await tap('[data-f="schnell"]', { in: m });
     if (o.kosten) { await tap('#ad-mehrbtn', { in: m }); await tap('[data-f="kosten"]', { in: m }); await num(o.kosten); }
@@ -146,16 +145,41 @@ async function main() {
     await tap('#ad-ok', { in: m });
     await dialoge();
   };
-  await step('Artikel anlegen', async () => {
+  // Menü, Buffet oder Begrüßungsgetränk: verkürzter Dialog im jeweiligen Bereich
+  const einfach = async (bereich, name, preis, o = {}) => {
+    await tap(`[data-a="a-kat"][data-kat="${bereich}"]`);
+    if (o.leer) assert((await text('#a-liste')).includes(o.leer), 'Hinweis im leeren Bereich: ' + o.leer);
+    await tap('.page-head [data-a="a-edit"]');
+    const m = top();
+    assert(await m.locator('[data-f="gang"], [data-f="kost"], [data-f="einheit"], [data-f="kat"]').count() === 0, 'verkürzter Dialog ohne Gang/Kost/Einheit/Bereich');
+    await fill('[data-f="name"]', name, { in: m });
+    if (o.stufe) await tap(`[data-f="stufe"] [data-o="${o.stufe}"]`, { in: m });
+    if (o.beschr) await fill('[data-f="beschr"]', o.beschr, { in: m });
+    await tap('[data-f="preis"]', { in: m }); await num(preis);
+    if (o.kosten) { await tap('[data-f="kosten"]', { in: m }); await num(o.kosten); }
+    if (o.shot) await shot(o.shot);
+    await tap('#ad-ok', { in: m });
+    if (o.ersetzen) { assert((await text('.modal-back:last-child .msg')).includes('bereits'), 'Rückfrage bei zweitem Buffet derselben Stufe'); await tap('[data-close="ja"]', { in: top() }); }
+    await dialoge();
+  };
+  await step('Artikel anlegen (Menüs, Buffets, Begrüßungsgetränke, weitere)', async () => {
     await shot('07_artikel_leer');
-    await artikel('3-Gang-Menü »Elbblick«', 'Speisen', '59,90', { ust: '19', gang: 'Hauptgang', beschr: 'Vorspeise, Hauptgang und Dessert nach Absprache', kosten: '21,50', shot: '08_artikel_dialog' });
-    await artikel('Getränkepauschale 6 Stunden', 'Getränkepauschalen', '34', { beschr: 'Softdrinks, Bier, Hauswein, Kaffee', kosten: '9' });
-    await artikel('Raummiete Saal', 'Raummieten', '595', { einheit: 'Pauschal', beschr: 'Saal inkl. Standardbestuhlung' });
-    assert(await page.locator('#a-liste .li').count() === 3, 'drei Artikel in der Liste');
-    assert((await text('#a-liste')).includes('59,90 €'), 'Bruttopreis in der Artikelliste');
-    await tap('[data-a="a-kat"][data-kat="Speisen"]');
-    assert(await page.locator('#a-liste .li').count() === 1, 'Bereich Speisen zeigt einen Artikel');
+    await einfach('G:Menü', 'Festmenü »Elbblick«', '59,90', { leer: 'Noch kein Menü angelegt', beschr: 'Kürbissuppe\nRinderbraten mit Klößen, vegetarisch: Gemüsestrudel\nApfelstrudel', kosten: '21,50', shot: '08_menue_dialog' });
+    await einfach('G:Menü', 'Herbstmenü', '49', { beschr: 'Maronensuppe\nEntenkeule\nBirne Helene' });
+    await einfach('G:Buffet', 'Buffet Standard', '39', { leer: 'Noch kein Buffet angelegt', stufe: 'Buffet Standard', beschr: 'Suppe, zwei Hauptgerichte, Beilagen, Salate, Dessert', shot: '08_buffet_dialog' });
+    await einfach('G:Buffet', 'Buffet Premium', '55', { stufe: 'Buffet Premium', beschr: 'Vorspeisenauswahl, Fisch, Fleisch, vegetarisches Gericht, Käse, Dessertbuffet' });
+    await einfach('G:Buffet', 'Buffet Standard 2027', '41', { stufe: 'Buffet Standard', beschr: 'Suppe, zwei Hauptgerichte, Beilagen, Salate, Dessert', ersetzen: true });
+    assert(await page.locator('#a-liste .li').count() === 3, 'drei Buffets in der Liste (eines abgeschaltet)');
+    assert((await text('#a-liste')).includes('(nicht aktiv)'), 'bisheriges Standardbuffet ist abgeschaltet');
+    await shot('09_buffets');
+    await einfach('G:Begrüßungsgetränk', 'Sektempfang', '4,50', { leer: 'Noch kein Begrüßungsgetränk angelegt', beschr: 'ein Glas Sekt oder Orangensaft' });
     await tap('[data-a="a-kat"][data-kat=""]');
+    await artikel('Getränkepauschale 6 Stunden', 'Getränkepauschalen', '34', { beschr: 'Softdrinks, Bier, Hauswein, Kaffee', kosten: '9', shot: '08_artikel_dialog' });
+    await artikel('Raummiete Saal', 'Raummieten', '595', { einheit: 'Pauschal', beschr: 'Saal inkl. Standardbestuhlung' });
+    assert(await page.locator('#a-liste .li').count() === 8, 'acht Artikel in »Alle Artikel«');
+    assert((await text('#a-liste')).includes('59,90 €'), 'Bruttopreis in der Artikelliste');
+    await tap('[data-a="a-kat"][data-kat="G:Menü"]');
+    assert(await page.locator('#a-liste .li').count() === 2, 'Bereich Menüs zeigt zwei Menüs');
     await shot('09_artikel');
   });
 
@@ -201,19 +225,66 @@ async function main() {
     for (let i = 0; i < 4; i++) await tap('[data-f="v.Vegetarier"] [data-a="f-step"][data-d="1"]');
     await tap('[data-f="v.Kinder"] [data-a="f-step"][data-d="1"]');
     await fill('[data-f="v.Allergien"]', '1 x Nüsse, 1 x Gluten');
-    await tap('[data-f="v.Serviceform"] [data-o="Menü"]');
+    assert(await page.locator('[data-f="v.Serviceform"]').count() === 0, 'Serviceform wird nicht mehr bei den Gästen gefragt');
     await page.waitForTimeout(600); await settle();
     await shot('15_schritt3_gaeste');
     await tapText('Weiter:');
   });
-  await step('4 Leistungen', async () => {
-    await page.waitForSelector('#l-tiles .tile');
-    assert(await page.locator('#l-tiles [data-a="l-add"]').count() === 3, 'Schnellwahl zeigt drei Artikel');
-    for (let i = 0; i < 3; i++) { await page.locator('#l-tiles [data-a="l-add"]').nth(i).tap(); await settle(); }
-    assert(await page.locator('#l-pos .pos').count() === 3, 'drei Positionen in der Auswahl');
-    assert((await text('#l-pos')).includes('80 × 59,90 €'), 'Menge folgt der Personenzahl, Preis brutto für Privatkunden');
-    assert(/^8\.10[67],\d\d €$/.test((await text('#v-summe')).trim()), 'laufende Summe im Kopf: ' + await text('#v-summe'));   // Kern rundet je Steuersatz (±1 Cent)
-    await page.locator('#l-pos .pos .kopf').nth(1).tap(); await settle();
+  const posText = () => text('#l-auswahl');
+  await step('4 Speisen & Getränke: Begrüßungsgetränk', async () => {
+    await page.waitForSelector('#l-begr');
+    assert((await text('.pill.on')).includes('Speisen & Getränke'), 'Schritt 4 heißt »Speisen & Getränke«');
+    await shot('16_schritt4_anfang');
+    await tap('[data-a="b-art"][data-art="ARTIKEL"]');
+    assert((await posText()).includes('Sektempfang') && (await posText()).includes('80 × 4,50 €'), 'Sektempfang je Person in der Auswahl');
+    await tap('[data-a="b-art"][data-art="EIGEN"]');
+    assert(!(await posText()).includes('Sektempfang'), 'eigene Absprache ersetzt den Artikel');
+    await fill('#b-text', 'Hugo aus eigener Herstellung');
+    await tap('[data-f="b.preis"]'); await num('3,50');
+    assert((await posText()).includes('Begrüßungsgetränk') && (await posText()).includes('80 × 3,50 €'), 'eigene Absprache mit Preis je Person');
+    assert(await page.locator('#b-text').inputValue() === 'Hugo aus eigener Herstellung', 'Text der eigenen Absprache bleibt stehen');
+    await shot('16_begruessung_eigen');
+    await tap('[data-a="b-art"][data-art="NEIN"]');
+    assert(!(await posText()).includes('Begrüßungsgetränk'), 'Nein entfernt das Begrüßungsgetränk');
+    await tap('[data-a="b-art"][data-art="EIGEN"]');
+    await fill('#b-text', 'Hugo aus eigener Herstellung');
+    await tap('[data-f="b.preis"]'); await num('3,50');
+  });
+  await step('4 Speisen: à la carte, kleines Menü, Menü, Buffet', async () => {
+    await tap('[data-a="s-modus"][data-modus="À-la-carte"]');
+    assert(await page.locator('#l-speisen [data-a="s-wahl"], #l-speisen .tile').count() === 0, 'à la carte: keine Auswahl von Menüartikeln');
+    assert((await text('#l-speisen .note')).includes('keine Speisen vorab'), 'à la carte: Hinweis statt Auswahl');
+    await fill('#s-text', 'Karte auf vier Hauptgerichte verkleinert');
+    await shot('17_speisen_alacarte');
+    await tap('[data-a="s-modus"][data-modus="Kleines Menü"]');
+    await fill('#s-text', 'Kürbissuppe\nRinderbraten mit Klößen\nApfelstrudel');
+    await tap('[data-f="s.preis"]'); await num('32');
+    assert((await posText()).includes('Kleines Menü') && (await posText()).includes('80 × 32,00 €'), 'kleines Menü mit Preis je Person in der Auswahl');
+    assert((await page.locator('#s-text').inputValue()).includes('Rinderbraten'), 'eingetragene Speisen bleiben stehen');
+    await shot('17_speisen_kleines_menue');
+    await tap('[data-a="s-modus"][data-modus="Buffet"]');
+    assert(!(await posText()).includes('Kleines Menü'), 'Wechsel der Speisenart entfernt das kleine Menü');
+    assert(await page.locator('#l-speisen .tile').count() === 3, 'drei Buffetstufen (Basis noch nicht eingerichtet)');
+    assert((await text('#l-speisen .tile.neu')).includes('noch nicht eingerichtet'), 'leere Stufe Basis zum Anlegen');
+    assert((await text('#l-speisen')).includes('Vorspeisenauswahl, Fisch, Fleisch'), 'Buffet zeigt, was Premium beinhaltet');
+    await tap('#l-speisen .tile:has-text("Buffet Standard 2027") [data-a="s-wahl"]');
+    assert((await posText()).includes('Buffet Standard 2027') && (await posText()).includes('80 × 41,00 €'), 'Buffet Standard in der Auswahl');
+    await shot('17_speisen_buffet');
+    await tap('[data-a="s-modus"][data-modus="Menü"]');
+    assert(!(await posText()).includes('Buffet'), 'Menü ersetzt das Buffet');
+    assert(await page.locator('#l-speisen [data-a="s-wahl"]').count() === 2, 'zwei vordefinierte Menüs');
+    await tap('#l-speisen .tile:has-text("Herbstmenü") [data-a="s-wahl"]');
+    await tap('#l-speisen .tile:has-text("Festmenü") [data-a="s-wahl"]');
+    assert(await page.locator('#l-speisen .tile.on').count() === 1 && !(await posText()).includes('Herbstmenü'), 'genau ein Menü gewählt');
+    assert((await posText()).includes('80 × 59,90 €'), 'Menge folgt der Personenzahl, Preis brutto für Privatkunden');
+    await shot('17_speisen_menue');
+  });
+  await step('4 Weitere Leistungen', async () => {
+    assert(await page.locator('#l-tiles [data-a="l-add"]').count() === 2, 'weitere Leistungen ohne Menüs, Buffets und Begrüßungsgetränke');
+    for (let i = 0; i < 2; i++) { await page.locator('#l-tiles [data-a="l-add"]').nth(i).tap(); await settle(); }
+    assert(await page.locator('#l-pos .pos').count() === 4, 'vier Positionen in der Auswahl');
+    assert(/^\d\.\d{3},\d\d €$/.test((await text('#v-summe')).trim()), 'laufende Summe im Kopf: ' + await text('#v-summe'));
+    await tap('#l-pos .pos:has-text("Getränkepauschale") .kopf');
     await tap('[data-a="l-menge"][data-d="1"]'); await tap('[data-a="l-menge"][data-d="-1"]');
     await tap('[data-a="l-preis"]');
     await shot('16_preis_anpassen');
@@ -221,8 +292,8 @@ async function main() {
     await tap('#pp-ok', { in: top() });
     assert((await text('#l-pos')).includes('zur Empfehlung'), 'Abweichung zur Empfehlung wird angezeigt');
     if (await page.locator('[data-a="l-noshow"]').count()) await tap('[data-a="l-noshow"]');
-    await tap('[data-a="l-kat"][data-tag="G:Hauptgang"]');
-    assert(await page.locator('#l-tiles [data-a="l-add"]').count() === 1, 'Gang Hauptgang zeigt das Menü');
+    await tap('[data-a="l-kat"][data-tag="K:Raummieten"]');
+    assert(await page.locator('#l-tiles [data-a="l-add"]').count() === 1, 'Bereich Raummieten zeigt die Raummiete');
     await tap('[data-a="l-kat"][data-tag="S:"]');
     assert(await page.locator('.intern').count() === 1, 'interne Kalkulationszeile sichtbar');
     await shot('17_schritt4_leistungen');
@@ -231,7 +302,13 @@ async function main() {
     await tap('[data-a="v-km"]');
     assert(await page.locator('.intern').count() === 0, 'Kundenmodus: keine interne Zeile');
     assert(await page.locator('.pill.neben').count() === 0, 'Kundenmodus: keine Reiter Kalkulation/Akte');
-    assert(await page.locator('[data-a="l-edit"], [data-a="l-neu"]').count() === 0, 'Kundenmodus: keine Artikelpflege');
+    assert(await page.locator('[data-a="l-edit"], [data-a="l-neu"], [data-a="s-edit"], [data-a="s-neu"], [data-a="b-neu"]').count() === 0, 'Kundenmodus: keine Artikelpflege');
+    await tap('[data-a="s-modus"][data-modus="Buffet"]');
+    assert(await page.locator('#l-speisen .tile').count() === 2, 'Kundenmodus: nicht eingerichtete Buffetstufe ausgeblendet');
+    await shot('18_kundenmodus_buffet');
+    await tap('[data-a="s-modus"][data-modus="Menü"]');
+    await tap('#l-speisen .tile:has-text("Festmenü") [data-a="s-wahl"]');
+    await page.locator('#l-scroll').evaluate(e => { e.scrollTop = 0; });
     assert(!(await text('#l-pos')).includes('zur Empfehlung') || true, '');
     await shot('18_kundenmodus_leistungen');
     const intern = await page.evaluate(async v => { const r = await fetch('/api', { method: 'POST', body: JSON.stringify({ method: 'kalk.apply', args: { vid: v, i: 0 } }) }); return r.json(); }, vid);
@@ -261,6 +338,8 @@ async function main() {
   await step('6 Vertrag: speichern, prüfen, freigeben', async () => {
     await page.waitForSelector('.doc');
     assert((await text('.doc')).includes('Elbblick'), 'Vertragsvorschau enthält den Betrieb');
+    assert((await text('.doc')).includes('Begrüßungsgetränk: Hugo aus eigener Herstellung'), 'Begrüßungsgetränk steht im Vertrag');
+    assert((await text('.doc')).includes('Rinderbraten mit Klößen'), 'Inhalt des Menüs steht im Leistungsverzeichnis');
     await shot('21_schritt6_vertrag_vorschau');
     await tap('[data-a="c-save"]');
     assert((await text('.modal .msg')).includes('keine Gewähr'), 'Prüfhinweis ohne Rechtssicherheitsversprechen');

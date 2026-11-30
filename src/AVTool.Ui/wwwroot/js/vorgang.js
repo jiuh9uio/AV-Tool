@@ -7,10 +7,10 @@ import { sections, collect, field, setNum } from './form.js';
 import { artikelDialog } from './app.js';
 
 const FORM = ['kunde', 'veranstaltung', 'gaeste', 'konditionen'];
-const V = { vid: '', view: 'kunde', cid: -1, tag: 'S:', suche: '', sel: 0, head: null, data: null, timer: 0, letzter: 'kunde', modell: -1, steht: false, hinweis: '' };
+const V = { vid: '', view: 'kunde', cid: -1, tag: 'S:', suche: '', sel: 0, head: null, data: null, timer: 0, letzter: 'kunde', modell: -1, steht: false, hinweis: '', dirty: false };
 
 route('vorgang', async a => {
-  Object.assign(V, { vid: a.vid, view: a.view || 'kunde', cid: -1, tag: 'S:', suche: '', sel: 0, modell: -1, steht: false, letzter: 'kunde', hinweis: '' });
+  Object.assign(V, { vid: a.vid, view: a.view || 'kunde', cid: -1, tag: 'S:', suche: '', sel: 0, modell: -1, steht: false, letzter: 'kunde', hinweis: '', dirty: false });
   await laden(V.view, { save: false });
 });
 
@@ -20,16 +20,18 @@ const werte = () => collect($('#v-form'));
 /** Ein Aufruf je Schrittwechsel: aktuellen Formularschritt speichern und die neue Ansicht holen. */
 async function laden(view, { save = true, scroll = false } = {}) {
   clearTimeout(V.timer);
+  await sichereTexte();
   const a = { vid: V.vid, view, tag: V.tag, suche: V.suche };
   if (view === 'vertrag') a.cid = V.cid;
   if (save && V.steht && istForm(V.view) && $('#v-form')) a.save = { view: V.view, werte: werte() };
-  const top = scroll && $('#v-form') ? $('#v-form').scrollTop : 0;
+  const sc = () => $('#v-form') || $('#l-scroll');
+  const top = scroll && sc() ? sc().scrollTop : 0;
   const r = await call('vorgang.open', a);
   V.view = r.view; V.head = r.head; V.data = r.data; V.steht = true;
   if (r.view === 'vertrag') V.cid = r.data.cid;
   if (V.head.ablauf.some(x => x.key === r.view)) V.letzter = r.view;
   render();
-  if (top && $('#v-form')) $('#v-form').scrollTop = top;
+  if (top && sc()) sc().scrollTop = top;
   if (r.meldung) await info(r.meldung);
 }
 const zeige = (view, opt) => measure('vorgang:' + view, () => laden(view, opt));
@@ -64,6 +66,7 @@ function nachRender() { /* Platz für Ansichten mit eigenem Nachlauf */ }
 on('v-go', el => zeige(el.dataset.view));
 
 on('v-km', async () => {
+  await sichereTexte();
   if (!V.head.kundenmodus) {
     if (istForm(V.view)) await call('vorgang.save', { vid: V.vid, view: V.view, werte: werte() });
     S.session = await call('auth.kundenmodus', { an: true, vid: V.vid });
@@ -77,6 +80,7 @@ on('v-km', async () => {
 
 on('v-close', async () => {
   clearTimeout(V.timer);
+  await sichereTexte();
   if (istForm(V.view)) { const r = await call('vorgang.save', { vid: V.vid, view: V.view, werte: werte() }); if (r.meldung) await info(r.meldung); }
   if (V.head.kundenmodus) {
     const pin = await pickPin({ titel: 'Kundenmodus verlassen', text: `PIN von »${S.session.user}« eingeben` });
@@ -110,7 +114,7 @@ document.addEventListener('fchange', ev => {
   }), 450);
 });
 
-// ================================================================ Leistungen
+// ================================================================ Speisen & Getränke, weitere Leistungen
 const tilesHtml = k => html`${k.tiles.map(t => html`<div class="tile">
       <div class="kopf"><span class="chip">${t.chip}</span>${t.kost ? html`<span class="chip pri">${t.kost}</span>` : ''}${k.pflegen ? html`<button class="edit" data-a="l-edit" data-id="${t.id}">Ändern</button>` : ''}</div>
       <div class="name">${t.name}</div><div class="beschr">${t.beschr}</div>
@@ -119,12 +123,52 @@ const tilesHtml = k => html`${k.tiles.map(t => html`<div class="tile">
     ${k.neu ? html`<button class="tile neu" data-a="l-neu"><span class="plus">+</span><b>Neuer Artikel</b><span class="hint">${k.neu.text}</span></button>` : ''}
     ${k.leer ? html`<div class="leer">${k.leer}</div>` : ''}`;
 
+/** Karte A: Begrüßungsgetränk – Nein | je Artikel eine Schaltfläche | Eigene Absprache. */
+const begrHtml = b => !b ? '' : html`<section class="card sec" id="l-begr"><h2>Begrüßungsgetränk</h2><div class="hint">Gibt es zur Begrüßung ein Getränk – und welches?</div>
+    <div class="choice gross">
+      <button data-a="b-art" data-art="NEIN" class="${b.art === 'NEIN' ? 'on' : ''}">Nein</button>
+      ${b.artikel.map(x => html`<button data-a="b-art" data-art="ARTIKEL" data-id="${x.id}" class="zwei${b.art === 'ARTIKEL' && b.leistungId === x.id ? ' on' : ''}"><b>${x.name}</b><small>${x.preis}</small></button>`)}
+      <button data-a="b-art" data-art="EIGEN" class="${b.art === 'EIGEN' ? 'on' : ''}">Eigene Absprache</button>
+    </div>
+    ${b.art === 'EIGEN' ? html`<div class="fgrid" style="margin-top:12px"><div class="field s8"><label>Was wurde vereinbart? (z. B. Sekt, Aperitif, eigene Bestellung)</label><input class="inp" id="b-text" data-i="l-text" value="${b.text}" autocomplete="off"></div>
+      ${field({ id: 'b.preis', typ: 'num', label: b.preisLabel, wert: b.preis, span: 4, titel: 'Preis je Person in Euro', einheit: '€' })}</div>` : ''}
+    ${b.anlegen ? html`<button class="linkbtn klein" data-a="b-neu">${icon('plus')} Begrüßungsgetränk anlegen</button>` : ''}
+  </section>`;
+
+const pauschale = (t, pflegen, chip) => html`<div class="tile wahl${t.an ? ' on' : ''}">
+    <div class="kopf">${chip ? html`<span class="chip gold">${chip}</span>` : ''}${pflegen ? html`<button class="edit" data-a="s-edit" data-id="${t.id}">Ändern</button>` : ''}</div>
+    <div class="name">${t.name}</div><div class="beschr voll">${t.beschr}</div>
+    <div class="preis"><b>${t.preis}</b> <span>je Person</span><div class="uvp">unverbindliche Preisempfehlung</div></div>
+    <button class="btn ${t.an ? '' : 'primary'} block" data-a="s-wahl" data-id="${t.id}">${t.an ? html`${icon('check')} Gewählt` : 'Auswählen'}</button></div>`;
+
+function speisenInhalt(s) {
+  switch (s.modus) {
+    case 'À-la-carte': return html`<div class="note">${s.alacarte}</div>
+      <div class="field" style="margin-top:10px"><label>Anmerkung (optional)</label><textarea class="inp" id="s-text" data-i="l-text" rows="2" style="min-height:64px">${s.hinweisText}</textarea></div>`;
+    case 'Kleines Menü': return html`<div class="fgrid"><div class="field s8"><label>Speisen (je Zeile ein Gang/Gericht)</label><textarea class="inp" id="s-text" data-i="l-text" rows="4" style="min-height:118px">${s.menueText}</textarea></div>
+      ${field({ id: 's.preis', typ: 'num', label: s.preisLabel, wert: s.preis, span: 4, titel: 'Preis je Person in Euro', einheit: '€' })}</div>`;
+    case 'Menü': return html`<div class="tiles wahl">${s.menues.map(t => pauschale(t, s.pflegen, ''))}
+      ${s.pflegen ? html`<button class="tile neu" data-a="s-neu" data-kat="G:Menü"><span class="plus">+</span><b>Neues Menü</b><span class="hint">mit Inhalt und Pauschalpreis je Person</span></button>` : ''}
+      ${!s.menues.length && !s.pflegen ? html`<div class="leer">Es sind noch keine Menüs hinterlegt.</div>` : ''}</div>`;
+    case 'Buffet': return html`<div class="tiles wahl drei">${s.buffets.map(t => t.id ? pauschale(t, s.pflegen, t.label)
+      : html`<button class="tile neu" data-a="s-neu" data-kat="G:Buffet" data-stufe="${t.stufe}"><span class="chip gold">${t.label}</span><span class="plus">+</span><span class="hint">${t.beschr}</span></button>`)}
+      ${!s.buffets.length ? html`<div class="leer">Es sind noch keine Buffets hinterlegt.</div>` : ''}</div>`;
+    case 'Tagung': return html`<div class="tiles wahl">${s.tagung.map(t => pauschale(t, false, ''))}${!s.tagung.length ? html`<div class="leer">Es sind noch keine Tagungspauschalen hinterlegt (Artikel &amp; Preise › Tagungspauschalen).</div>` : ''}</div>`;
+    case 'Ohne': return html`<div class="note">Es werden keine Speisen vereinbart.</div>`;
+  }
+  return html`<div class="hint">Bitte oben antippen, wie gegessen wird.</div>`;
+}
+/** Karte B: Speisen – À la carte | Kleines Menü | Menü (Pauschale) | Buffet | Keine Speisen. */
+const speisenHtml = s => !s ? '' : html`<section class="card sec" id="l-speisen"><h2>Speisen</h2><div class="hint">Wie wird gegessen?</div>
+    <div class="choice gross" style="margin-bottom:12px">${s.modi.map(m => html`<button data-a="s-modus" data-modus="${m.v}" class="${m.v === s.modus ? 'on' : ''}">${m.t}</button>`)}</div>
+    ${speisenInhalt(s)}</section>`;
+
 function auswahlHtml(a) {
   return html`<div class="scroll grow" id="l-pos">${a.pos.length ? a.pos.map(p => html`<div class="pos${p.id === V.sel ? ' on' : ''}">
         <button class="kopf" data-a="l-sel" data-id="${p.id}"><span class="grow" style="min-width:0"><b>${p.name}</b><div class="z${p.warn ? ' warn' : ''}">${p.zeile}</div></span><b>${p.summe}</b></button>
         ${p.id === V.sel ? html`<div class="akt"><button class="btn" data-a="l-menge" data-d="-1" aria-label="weniger">${icon('minus')}</button><button class="btn" data-a="l-menge" data-d="1" aria-label="mehr">${icon('plus')}</button>
           <button class="btn" data-a="l-preis">Preis</button><button class="btn danger" data-a="l-del">Löschen</button></div>` : ''}</div>`)
-      : html`<div class="leer">Noch nichts ausgewählt. Tippen Sie links auf »Hinzufügen«.</div>`}</div>
+      : html`<div class="leer">Noch nichts ausgewählt. Was Sie links antippen, erscheint hier.</div>`}</div>
     <div class="summen">
       ${a.noshow ? html`<div class="noshow"><span class="grow">${a.noshow.text}</span>${a.noshow.btn ? html`<button class="btn gold" data-a="l-noshow" style="min-height:44px;padding:0 12px">Übernehmen</button>` : ''}</div>` : ''}
       <div class="z"><span>Summe netto</span><span>${a.netto}</span></div><div class="z"><span>Umsatzsteuer</span><span>${a.ust}</span></div>
@@ -133,29 +177,77 @@ function auswahlHtml(a) {
       ${a.intern ? html`<div class="intern t-${a.intern.stufe}">${a.intern.text}</div>` : ''}
     </div>`;
 }
-const leistungenView = d => html`<div class="split split-l">
-    <div class="card col" style="padding:0"><div class="scroll grow katlist" id="l-kat">${d.kategorien.map(k => k.kopf ? html`<div class="eyebrow">${k.text}</div>` : html`<button class="kat${k.tag === d.katalog.tag && !V.suche ? ' on' : ''}" data-a="l-kat" data-tag="${k.tag}">${k.text}</button>`)}</div>
-      <div style="padding:8px 10px 10px;border-top:1px solid var(--line)"><input class="inp" data-i="l-suche" id="l-suche" placeholder="Suche …" value="${V.suche}" autocomplete="off" spellcheck="false"></div></div>
-    <div class="col"><div class="scroll grow tiles" id="l-tiles">${tilesHtml(d.katalog)}</div><div class="hint cut" id="l-hinweis" style="padding:6px 4px 0;flex:none">${V.hinweis || d.hinweis}</div></div>
+const leistungenView = d => html`<div class="split split-l2">
+    <div class="scroll" id="l-scroll" style="padding:2px 6px 2px 2px">
+      ${begrHtml(d.begruessung)}${speisenHtml(d.speisen)}
+      <section class="card sec"><h2>Weitere Leistungen</h2>
+        <div class="kats" id="l-kat">${d.kategorien.map(k => html`<button class="kat${k.tag === d.katalog.tag && !V.suche ? ' on' : ''}" data-a="l-kat" data-tag="${k.tag}">${k.text}</button>`)}
+          <input class="inp" data-i="l-suche" id="l-suche" placeholder="Suche …" value="${V.suche}" autocomplete="off" spellcheck="false"></div>
+        <div class="tiles" id="l-tiles">${tilesHtml(d.katalog)}</div>
+        <div class="hint cut" id="l-hinweis" style="padding:6px 4px 0">${V.hinweis || d.hinweis}</div></section>
+    </div>
     <div class="card panel" style="padding:14px 14px"><h2 style="padding:0 6px 4px">Ihre Auswahl</h2><div class="col grow" id="l-auswahl">${auswahlHtml(d.auswahl)}</div></div>
   </div>`;
 
-function setAuswahl(r, neu) {
+function zeigeAuswahl(a, neu) {
   const alt = V.data.auswahl.pos.length;
-  V.data.auswahl = r.auswahl;
-  if (neu && r.auswahl.pos.length > alt) V.sel = r.auswahl.pos[r.auswahl.pos.length - 1].id;
-  if (!r.auswahl.pos.some(p => p.id === V.sel)) V.sel = 0;
+  V.data.auswahl = a;
+  if (neu && a.pos.length > alt) V.sel = a.pos[a.pos.length - 1].id;
+  if (!a.pos.some(p => p.id === V.sel)) V.sel = 0;
   const sc = $('#l-pos') ? $('#l-pos').scrollTop : 0;
-  $('#l-auswahl').innerHTML = auswahlHtml(r.auswahl);
-  if (neu && r.auswahl.pos.length > alt) $('#l-pos').scrollTop = 1e6; else $('#l-pos').scrollTop = sc;
+  $('#l-auswahl').innerHTML = auswahlHtml(a);
+  $('#l-pos').scrollTop = neu && a.pos.length > alt ? 1e6 : sc;
+}
+function setAuswahl(r, neu) {
+  zeigeAuswahl(r.auswahl, neu);
   setHead(r.head);
   if (r.hinweis) { V.hinweis = r.hinweis; $('#l-hinweis').textContent = r.hinweis; }
 }
+/** Antwort von vorgang.speisen / vorgang.begruessung übernehmen; neu zeichnen (Bildlauf bleibt) oder nur Auswahl und Kopf auffrischen. */
+function setLeistungen(r, zeichnen = true) {
+  V.head = r.head;
+  if (zeichnen) { const top = $('#l-scroll').scrollTop; V.data = r.data; V.sel = 0; render(); $('#l-scroll').scrollTop = top; }
+  else { V.data.begruessung = r.data.begruessung; V.data.speisen = r.data.speisen; zeigeAuswahl(r.data.auswahl, false); $('#v-hero').innerHTML = heroHtml(); }
+  if (r.hinweis) toast(r.hinweis);
+}
+const lArgs = x => ({ vid: V.vid, tag: V.tag, suche: V.suche, ...x });
+const numVal = sel => { const e = $(sel); return e ? +e.dataset.v || 0 : 0; };
+const sendeBegr = (x, z) => call('vorgang.begruessung', lArgs(x)).then(r => setLeistungen(r, z));
+const sendeSpeisen = (x, z) => call('vorgang.speisen', lArgs(x)).then(r => setLeistungen(r, z));
+/** Freitext (eigene Absprache, kleines Menü, Anmerkung) sichern – beim Tippen verzögert, beim Verlassen des Schritts sofort. */
+async function sichereTexte(zeichnen = false) {
+  if (!V.dirty || V.view !== 'leistungen') return;
+  V.dirty = false;
+  const b = $('#b-text'), t = $('#s-text');
+  const ba = b && { art: 'EIGEN', text: b.value, preis: numVal('[data-f="b.preis"]') };
+  const sa = t && { modus: V.data.speisen.modus, text: t.value, preis: numVal('[data-f="s.preis"]') };
+  if (ba) await sendeBegr(ba, false);
+  if (sa) await sendeSpeisen(sa, false);
+  if (zeichnen) { const top = $('#l-scroll').scrollTop; render(); $('#l-scroll').scrollTop = top; }
+}
+document.addEventListener('input', ev => { if (ev.target.id === 'b-text' || ev.target.id === 's-text') V.dirty = true; });
+onInput('l-text', el => document.body.contains(el) ? sichereTexte() : null, 700);
+document.addEventListener('fchange', ev => {
+  if (S.seite !== 'vorgang' || V.view !== 'leistungen') return;
+  if (ev.detail.id === 'b.preis' || ev.detail.id === 's.preis') { V.dirty = true; guard(() => sichereTexte(true)); }
+});
+on('b-art', async el => { await sichereTexte(); await measure('speisen:begrüßung', () => sendeBegr({ art: el.dataset.art, leistungId: +el.dataset.id || 0, text: el.dataset.art === 'EIGEN' ? (V.data.begruessung.text || '') : '' })); });
+on('s-modus', async el => {
+  await sichereTexte();
+  const m = el.dataset.modus, s = V.data.speisen;
+  if (m === s.modus) return;
+  await measure('speisen:art', () => sendeSpeisen({ modus: m, text: m === 'Kleines Menü' ? s.menueText : m === 'À-la-carte' ? s.hinweisText : '' }));
+});
+on('s-wahl', el => measure('speisen:auswahl', () => sendeSpeisen({ modus: V.data.speisen.modus, leistungId: +el.dataset.id })));
+const neuLaden = () => laden('leistungen', { save: false, scroll: true });
+on('s-edit', async el => { if (await artikelDialog(+el.dataset.id, '', '')) await neuLaden(); });
+on('s-neu', async el => { if (await artikelDialog(0, el.dataset.kat, '', el.dataset.stufe || '')) await neuLaden(); });
+on('b-neu', async () => { if (await artikelDialog(0, 'G:Begrüßungsgetränk', '')) await neuLaden(); });
+
 async function tiles() {
   const k = await call('vorgang.tiles', { vid: V.vid, tag: V.tag, suche: V.suche });
   V.data.katalog = k;
   $('#l-tiles').innerHTML = tilesHtml(k);
-  $('#l-tiles').scrollTop = 0;
   for (const b of $$('#l-kat .kat')) b.classList.toggle('on', b.dataset.tag === k.tag && !V.suche);
 }
 on('l-kat', el => measure('leistungen:kategorie', async () => { V.tag = el.dataset.tag; V.suche = ''; $('#l-suche').value = ''; await tiles(); }));
@@ -163,7 +255,7 @@ onInput('l-suche', async el => { V.suche = el.value.trim(); await tiles(); }, 25
 on('l-add', el => measure('leistungen:hinzufügen', async () => setAuswahl(await call('vorgang.posAdd', { vid: V.vid, id: +el.dataset.id }), true)));
 on('l-sel', el => { V.sel = V.sel === +el.dataset.id ? 0 : +el.dataset.id; const sc = $('#l-pos').scrollTop; $('#l-auswahl').innerHTML = auswahlHtml(V.data.auswahl); $('#l-pos').scrollTop = sc; });
 on('l-menge', async el => setAuswahl(await call('vorgang.posMenge', { vid: V.vid, posId: V.sel, delta: +el.dataset.d })));
-on('l-del', async () => setAuswahl(await call('vorgang.posRemove', { vid: V.vid, posId: V.sel })));
+on('l-del', async () => { await call('vorgang.posRemove', { vid: V.vid, posId: V.sel }); V.sel = 0; await neuLaden(); });   // Karten oben zeigen danach wieder »nicht gewählt«
 on('l-noshow', async () => setAuswahl(await call('vorgang.noshow', { vid: V.vid })));
 on('l-edit', async el => { if (await artikelDialog(+el.dataset.id, '', '')) await tiles(); });
 on('l-neu', async () => { const n = V.data.katalog.neu; if (await artikelDialog(0, n.kat, n.gang)) await tiles(); });

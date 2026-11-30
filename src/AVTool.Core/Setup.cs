@@ -77,6 +77,24 @@ public static class Setup
         return $"{geloescht} Beispielartikel gelöscht" + (aus > 0 ? $", {aus} in Vorgängen verwendete Artikel abgeschaltet" : "") + $", {raeume} Räume und {regeln} Beratungsregeln entfernt, Richtlinien und Kalkulationswerte geleert.";
     }
 
+    /// <summary>Entfernt die mit dem Programm ausgelieferten Beispielartikel: Katalogzeilen, die noch dieselbe ID und Bezeichnung wie in
+    /// der Erstbefüllung haben. In Vorgängen verwendete Artikel werden nur abgeschaltet (Aktiv = 0); selbst angelegte oder umbenannte
+    /// Artikel bleiben. Mehrfach aufrufbar; ohne Rechteprüfung (läuft beim Programmstart). Rückgabe: Anzahl gelöscht / abgeschaltet.</summary>
+    public static (int Geloescht, int Abgeschaltet) BeispielartikelEntfernen()
+    {
+        var benutzt = new HashSet<int>(Db.AllRows("tblPositionen").Select(p => p.I("LeistungID")));
+        int geloescht = 0, aus = 0;
+        foreach (var s in Seed.Catalog)
+        {
+            var r = Db.Get("tblKatalog", s.Id);
+            if (r == null || r.S("Bezeichnung") != s.Bezeichnung) continue;
+            if (benutzt.Contains(s.Id)) { if (r.N("Aktiv") == 1) { Db.Update("tblKatalog", s.Id, new Row { ["Aktiv"] = 0 }); aus++; } }
+            else { Db.Delete("tblKatalog", s.Id); geloescht++; }
+        }
+        if (geloescht + aus > 0) Audit.LogEvent("BEISPIELARTIKEL_ENTFERNT", "System", "", $"gelöscht {geloescht}, abgeschaltet {aus}");
+        return (geloescht, aus);
+    }
+
     public static void Abschliessen()
     {
         Db.SetCfg("SYS_EINGERICHTET", "1");

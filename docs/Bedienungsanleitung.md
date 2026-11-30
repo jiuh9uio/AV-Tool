@@ -69,7 +69,21 @@ Unten rechts steht immer „Zurück" und „Weiter"; der Gesamtpreis oben läuft
 Wird eine vertragsrelevante Angabe geändert, nachdem bereits eine Vertragsversion existiert, nennt die Anwendung
 die betroffenen Vertragsbestandteile.
 
-### Reiter „Leistungen" (Beratungskatalog)
+### Schritt 4 „Speisen & Getränke"
+
+Von oben nach unten, alles zum Antippen:
+
+1. **Begrüßungsgetränk:** „Nein", eines der unter „Artikel & Preise > Begrüßungsgetränke" angelegten Getränke oder
+   „Eigene Absprache" (Text, auf Wunsch mit Preis je Person).
+2. **Speisen:** *À la carte* (keine Artikelauswahl, nur eine Bemerkung), *Kleines Menü* (Speisen je Zeile eintragen,
+   auf Wunsch Preis je Person), *Menü (Pauschale)* (eines Ihrer Menüs), *Buffet* (Basis, Standard oder Premium – jede
+   Stufe zeigt, was enthalten ist) oder *Keine Speisen*.
+3. **Weitere Leistungen:** Raum, Technik, Getränkepauschalen usw., soweit unter „Was rechne ich ab?" eingeschaltet.
+
+Menüs, Buffets und Begrüßungsgetränke legen Sie unter **Artikel & Preise** in den gleichnamigen Bereichen an:
+Name, „Was ist enthalten?", Preis je Person. Je Buffet-Stufe gibt es einen Artikel.
+
+### Weitere Leistungen im Einzelnen (frühere Beschreibung)
 
 Links Kategorien („Schnellwahl" = häufig verwendete Leistungen) und Suche, in der Mitte Kacheln mit
 Bezeichnung, Beschreibung, optionalem Bild und Preis (Verbraucher: Bruttopreise; Geschäftskunden: Nettopreise),

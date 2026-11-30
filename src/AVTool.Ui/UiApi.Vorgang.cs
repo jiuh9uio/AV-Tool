@@ -41,7 +41,7 @@ public static partial class UiApi
     private static readonly string[] Gaenge = { "Vorspeise", "Zwischengang", "Hauptgang", "Dessert", "Buffetbaustein", "Kindergericht" };
     private static readonly (string Key, string Titel)[] Ablauf =
     {
-        ("kunde", "Kunde"), ("veranstaltung", "Veranstaltung"), ("gaeste", "Gäste"), ("leistungen", "Leistungen"),
+        ("kunde", "Kunde"), ("veranstaltung", "Veranstaltung"), ("gaeste", "Gäste"), ("leistungen", "Speisen & Getränke"),
         ("konditionen", "Konditionen"), ("vertrag", "Vertrag"), ("unterschrift", "Unterschrift"),
     };
     private static readonly string[] FormViews = { "kunde", "veranstaltung", "gaeste", "konditionen" };
@@ -164,10 +164,6 @@ public static partial class UiApi
                 Add("v", "Kinder", "stepper", "Kinder", 4);
                 Add("v", "KinderAlter", "text", "Alter der Kinder", 4);
                 Add("v", "Allergien", "area", "Allergien und Unverträglichkeiten", 8);
-                f.Section("Menü oder Buffet?", "Die Speisen selbst wählen Sie im Schritt »4 Leistungen«.");
-                var sf = Add("v", "Serviceform", "choice", "", 12)!;
-                sf["opt"] = FormB.Opt(("Menü", "Menü"), ("Buffet", "Buffet"), ("À-la-carte", "À la carte"), ("Tagung", "Tagungsverpflegung"), ("Ohne", "Ohne Verpflegung"));
-                sf["regeln"] = true;
                 if (Setup.Hat("HOTEL"))
                 {
                     f.Section("Übernachtung");
@@ -264,8 +260,10 @@ public static partial class UiApi
         if (suche.Length > 0) rows = Catalog.CatalogRows("", suche);
         else if (tag == "S:") rows = Catalog.CatalogRows("", "", true);
         else if (tag == "A:") rows = Catalog.CatalogRows("");
-        else if (tag.StartsWith("G:")) rows = Catalog.MenuKomponenten(tag[2..]);
         else rows = Catalog.CatalogRows(tag[2..]);
+        // Menüs, Buffets und Begrüßungsgetränke werden oben in eigenen Karten gewählt; nicht freigeschaltete Bereiche bleiben ausgeblendet.
+        var erlaubt = Setup.Kategorien();
+        rows = rows.Where(r => !SpeisenGang(r.S("Gang")) && erlaubt.Contains(r.S("Kategorie"))).ToList();
         var b2c = B2C(vid);
         var pflegen = Intern && Security.Can("KATALOG_PFLEGEN");
         var tiles = new List<object>();
@@ -286,9 +284,8 @@ public static partial class UiApi
         object? neu = null;
         if (pflegen)
         {
-            var kat = tag.StartsWith("K:") ? tag[2..] : tag.StartsWith("G:") ? "Speisen" : "";
-            var gang = tag.StartsWith("G:") ? tag[2..] : "";
-            neu = new { kat, gang, text = gang.Length > 0 ? gang : kat.Length > 0 ? kat : "in den Katalog aufnehmen" };
+            var kat = tag.StartsWith("K:") ? tag[2..] : "";
+            neu = new { kat, gang = "", text = kat.Length > 0 ? kat : "in den Katalog aufnehmen" };
         }
         return new { tag, tiles, pflegen, neu, leer = rows.Count == 0 && !pflegen ? "Keine Leistungen in dieser Auswahl." : "" };
     }
@@ -346,18 +343,90 @@ public static partial class UiApi
         };
     }
 
+    private static bool SpeisenGang(string gang) => gang == Catalog.GangMenue || gang == Catalog.GangBegruessung || Catalog.GangBuffet.Contains(gang);
+
+    private static string PreisPP(Row r, bool b2c)
+    {
+        var uvp = r.N("UVP") > 0 ? r.N("UVP") : r.N("NettoVK");
+        return b2c ? Eur(Util.Round2(uvp * (1 + r.N("UStSatz") / 100))) : Eur(uvp) + " netto";
+    }
+
+    /// <summary>Karte »Begrüßungsgetränk«: Nein | je Artikel eine Schaltfläche | Eigene Absprache. null = Getränke nicht freigeschaltet.</summary>
+    private static object? BegruessungData(string vid)
+    {
+        if (!Setup.Hat("GETRAENKE")) return null;
+        var v = Agreement.GetVorgang(vid);
+        var b2c = B2C(vid);
+        var pos = Catalog.Positions(vid);
+        var artikel = Catalog.CatalogRows().Where(r => r.S("Gang") == Catalog.GangBegruessung).ToList();
+        var gewaehlt = pos.Select(p => p.I("LeistungID")).FirstOrDefault(id => id > 0 && Db.Get("tblKatalog", id)?.S("Gang") == Catalog.GangBegruessung);
+        var eigen = pos.FirstOrDefault(p => p.N("LeistungID") == 0 && p.S("Kategorie") == "Getränkepauschalen");
+        var art = v.S("BegruessungArt");
+        if (art == "ARTIKEL" && gewaehlt == 0) art = "";
+        return new
+        {
+            art, leistungId = art == "ARTIKEL" ? gewaehlt : 0,
+            artikel = artikel.Select(r => new { id = r.I("ID"), name = r.S("Bezeichnung"), preis = PreisPP(r, b2c) + " je Person" }).ToList(),
+            text = art == "EIGEN" ? v.S("BegruessungText") : "",
+            preis = eigen != null ? Util.Round2(eigen.N("EinzelNetto") * (b2c ? 1 + eigen.N("UStSatz") / 100 : 1)) : 0.0,
+            preisLabel = b2c ? "Preis je Person inkl. USt (optional)" : "Preis je Person netto (optional)",
+            anlegen = Intern && Security.Can("KATALOG_PFLEGEN"),
+        };
+    }
+
+    /// <summary>Karte »Speisen«: À la carte | Kleines Menü | Menü (Pauschale) | Buffet | Keine Speisen (+ Tagungsverpflegung, wenn die
+    /// Veranstaltungsart sie vorsieht). null = Speisen nicht freigeschaltet.</summary>
+    private static object? SpeisenData(string vid)
+    {
+        if (!Setup.Hat("SPEISEN")) return null;
+        var v = Agreement.GetVorgang(vid);
+        var b2c = B2C(vid);
+        var pflegen = Intern && Security.Can("KATALOG_PFLEGEN");
+        var pos = Catalog.Positions(vid);
+        var ids = pos.Select(p => p.I("LeistungID")).Where(id => id > 0).ToHashSet();
+        var sf = v.S("Serviceform");
+        var modus = Catalog.IstAlaCarte(sf) ? "À-la-carte" : Catalog.Serviceformen.Contains(sf) ? sf : "";
+        var typ = Db.Get("tblEventTypen", v.S("Veranstaltungsart"));
+        var tagung = modus == "Tagung" || (typ != null && typ.S("Serviceform") == "Tagung");
+        var modi = new List<object> { new { v = "À-la-carte", t = "À la carte" }, new { v = Catalog.SfKleinesMenue, t = "Kleines Menü" }, new { v = "Menü", t = "Menü (Pauschale)" }, new { v = "Buffet", t = "Buffet" } };
+        if (tagung) modi.Add(new { v = "Tagung", t = "Tagungsverpflegung" });
+        modi.Add(new { v = "Ohne", t = "Keine Speisen" });
+        object Kachel(Row r) => new { id = r.I("ID"), name = r.S("Bezeichnung"), beschr = r.S("Beschreibung"), preis = PreisPP(r, b2c), an = ids.Contains(r.I("ID")) };
+        var alle = Catalog.CatalogRows();
+        var stufen = new List<object>();
+        foreach (var g in Catalog.GangBuffet)
+        {
+            var r = alle.LastOrDefault(x => x.S("Gang") == g && ids.Contains(x.I("ID"))) ?? alle.LastOrDefault(x => x.S("Gang") == g);
+            var label = g["Buffet ".Length..];
+            if (r != null) stufen.Add(new { stufe = g, label, id = r.I("ID"), name = r.S("Bezeichnung"), beschr = r.S("Beschreibung"), preis = PreisPP(r, b2c), an = ids.Contains(r.I("ID")) });
+            else if (pflegen) stufen.Add(new { stufe = g, label, id = 0, name = "", beschr = "noch nicht eingerichtet – antippen zum Anlegen", preis = "", an = false });
+        }
+        var klein = pos.FirstOrDefault(p => p.N("LeistungID") == 0 && p.S("Kategorie") == "Speisen");
+        return new
+        {
+            modus, modi, pflegen,
+            menues = alle.Where(r => r.S("Gang") == Catalog.GangMenue).Select(Kachel).ToList(),
+            buffets = stufen,
+            tagung = tagung ? alle.Where(r => r.S("Kategorie") == "Tagungspauschalen").Select(Kachel).ToList() : new List<object>(),
+            menueText = v.S("MenueText"),
+            hinweisText = v.S("SpeisenHinweis"),
+            preis = klein != null ? Util.Round2(klein.N("EinzelNetto") * (b2c ? 1 + klein.N("UStSatz") / 100 : 1)) : 0.0,
+            preisLabel = b2c ? "Preis je Person inkl. USt (optional)" : "Preis je Person netto (optional)",
+            alacarte = "Die Gäste bestellen von der Speisekarte; abgerechnet wird nach Verzehr. Es werden keine Speisen vorab ausgewählt.",
+        };
+    }
+
     private static object LeistungenData(string vid, string tag, string suche)
     {
-        var kat = new List<object> { new { text = "Schnellwahl", tag = "S:", kopf = false } };
-        if (Setup.Hat("SPEISEN"))
+        var kat = new List<object> { new { text = "Schnellwahl", tag = "S:", kopf = false }, new { text = "Alle", tag = "A:", kopf = false } };
+        var aktive = Catalog.CatalogRows().Where(r => !SpeisenGang(r.S("Gang"))).Select(r => r.S("Kategorie")).ToHashSet();
+        foreach (var k in Setup.Kategorien())
+            if (aktive.Contains(k)) kat.Add(new { text = k, tag = "K:" + k, kopf = false });
+        return new
         {
-            kat.Add(new { text = "Menü zusammenstellen", tag = "", kopf = true });
-            foreach (var g in Gaenge) kat.Add(new { text = g, tag = "G:" + g, kopf = false });
-        }
-        kat.Add(new { text = "Alle Leistungen", tag = "", kopf = true });
-        kat.Add(new { text = "Alle anzeigen", tag = "A:", kopf = false });
-        foreach (var k in Setup.Kategorien()) kat.Add(new { text = k, tag = "K:" + k, kopf = false });
-        return new { kategorien = kat, katalog = Tiles(vid, tag, suche), auswahl = Auswahl(vid), hinweis = "Leistung antippen, um sie zur Auswahl hinzuzufügen." };
+            begruessung = BegruessungData(vid), speisen = SpeisenData(vid),
+            kategorien = kat, katalog = Tiles(vid, tag, suche), auswahl = Auswahl(vid), hinweis = "Leistung antippen, um sie zur Auswahl hinzuzufügen.",
+        };
     }
 
     // ================================================================ Kalkulation (nur intern)
@@ -456,6 +525,22 @@ public static partial class UiApi
             var vid = a.S("vid");
             var h = Catalog.AddPosition(vid, a.I("id"));
             return new { hinweis = h.Length > 0 ? h : "Hinzugefügt.", auswahl = Auswahl(vid), head = Head(vid) };
+        };
+        // Speisen bzw. Begrüßungsgetränk in einem Aufruf festlegen; die bisherige Position der jeweiligen Art wird ersetzt.
+        // preis = angezeigter Preis je Person (Privatkunden brutto, Geschäftskunden netto).
+        M["vorgang.speisen"] = a =>
+        {
+            var vid = a.S("vid");
+            var netto = a.N("preis") > 0 ? Math.Round(a.N("preis") / (B2C(vid) ? 1 + Db.CfgN("KALK_UST_SPEISEN") / 100 : 1), 4) : 0;
+            var h = Catalog.SetSpeisen(vid, a.S("modus"), a.I("leistungId"), a.S("text"), netto);
+            return new { hinweis = h, head = Head(vid), data = LeistungenData(vid, a.S("tag", "S:"), a.S("suche")) };
+        };
+        M["vorgang.begruessung"] = a =>
+        {
+            var vid = a.S("vid");
+            var netto = a.N("preis") > 0 ? Math.Round(a.N("preis") / (B2C(vid) ? 1 + Db.CfgN("KALK_UST_STANDARD") / 100 : 1), 4) : 0;
+            var h = Catalog.SetBegruessung(vid, a.S("art"), a.I("leistungId"), a.S("text"), netto);
+            return new { hinweis = h, head = Head(vid), data = LeistungenData(vid, a.S("tag", "S:"), a.S("suche")) };
         };
         M["vorgang.posMenge"] = a =>
         {

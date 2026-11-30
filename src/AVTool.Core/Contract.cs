@@ -67,7 +67,8 @@ public static class Contract
         // Standardfragen der Absprache
         string allergien = v.S("Allergien").Trim();
         double veg = v.N("Vegetarier"), vegan = v.N("Veganer"), kinder = v.N("Kinder"), noshow = v.N("NoShowGebuehrPP");
-        ctx["SERVICEFORM"] = v.S("Serviceform");
+        // Für Regel- und Klauselbedingungen zählt das kleine Menü als Menü.
+        ctx["SERVICEFORM"] = v.S("Serviceform") == Catalog.SfKleinesMenue ? "Menü" : v.S("Serviceform");
         ctx["VEGETARIER"] = veg;
         ctx["VEGANER"] = vegan;
         ctx["KINDER"] = kinder;
@@ -114,7 +115,7 @@ public static class Contract
         Put(ctx, "MINDESTPERSONEN", v.N("MindestPersonen") > 0 ? N(v.N("MindestPersonen")) : "", true);
         Put(ctx, "MELDEFRIST_TAGE", Db.Cfg("POL_MELDEFRIST_TAGE"), true);
         Put(ctx, "TOLERANZ_PROZENT", Db.Cfg("POL_TOLERANZ_PROZENT"), true);
-        Put(ctx, "SERVICEFORM", v.S("Serviceform"), false, "nach Absprache");
+        Put(ctx, "SERVICEFORM", Catalog.SpeisenText(v), false, "nach Absprache");
         Put(ctx, "RAUMMIETE", raumN > 0 ? Betrag(raumN, raumB, typ) : "", true);
         Put(ctx, "MINDESTUMSATZ", mu > 0 ? Betrag(mu, Round2(mu * (1 + ust / 100)), typ) : "", true);
         Put(ctx, "PAUSCHALE_PP", t.N("PauschalePPNetto") > 0 ? Betrag(t.N("PauschalePPNetto"), t.N("PauschalePPBrutto"), typ) : "", true);
@@ -153,6 +154,8 @@ public static class Contract
             string w = v.S(feld).Trim();
             if (w.Length > 0) s += (s.Length > 0 ? "; " : "") + titel + ": " + w;
         }
+        string begr = Catalog.BegruessungText(v);
+        if (begr.Length > 0) s += (s.Length > 0 ? "; " : "") + begr;
         Put(ctx, "SONDERWUENSCHE", s, false, "keine");
         Put(ctx, "ANGEBOT_GUELTIG_BIS", FmtDate(v.D("AngebotGueltigBis")), true);
 

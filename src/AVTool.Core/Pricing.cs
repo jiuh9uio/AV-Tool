@@ -26,7 +26,7 @@ public static class Pricing
         string s = Nz(serviceform).ToLowerInvariant();
         if (s.Length > 3) s = s.Substring(0, 3);
         double g;
-        if (s == "men") g = Db.CfgN("KALK_GAESTE_PRO_SERVICE_MENUE");
+        if (s is "men" or "kle") g = Db.CfgN("KALK_GAESTE_PRO_SERVICE_MENUE");      // »Kleines Menü« wird wie ein Menü serviert
         else if (s is "a-l" or "à-l" or "ala") g = Db.CfgN("KALK_GAESTE_PRO_SERVICE_ALACARTE");
         else if (s == "tag") g = Db.CfgN("KALK_GAESTE_PRO_SERVICE_TAGUNG");
         else g = Db.CfgN("KALK_GAESTE_PRO_SERVICE_BUFFET");

@@ -10,7 +10,7 @@ public static class Agreement
         ("Veranstaltungsart|Vertragstyp|Datum|Beginn|Ende|Personen|MindestPersonen|RaumID|Exklusiv|Serviceform|AufbauAb|AbbauBis|"
          + "Sonderwuensche|Nebenabsprachen|ZahlungszielTage|AnzahlungProzent|AnzahlungFaellig|Mindestumsatz|Anrechnung|RabattProzent|"
          + "Sonderoeffnung|Fremddienstleister|EigeneSpeisen|Musik|Abschlussort|RechnungName|RechnungStrasse|RechnungPLZ|RechnungOrt|"
-         + "PersonenCirca|Vegetarier|Veganer|Allergien|Kinder|KinderAlter|HotelBenoetigt|HotelZimmer|HotelNaechte|NoShowGebuehrPP").Split('|');
+         + "PersonenCirca|Vegetarier|Veganer|Allergien|Kinder|KinderAlter|HotelBenoetigt|HotelZimmer|HotelNaechte|NoShowGebuehrPP|BegruessungArt|BegruessungText|MenueText|SpeisenHinweis").Split('|');
 
     /// <summary>Zahl als Text: ganzzahlig ohne Nachkommastellen, sonst deutsches Dezimalformat.</summary>
     public static string NStr(object? x) => Util.NStr(x);

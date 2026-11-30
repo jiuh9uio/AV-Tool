@@ -108,6 +108,20 @@ window.avtoolSelftest = async function (pinCode = '0000') {
       await waitFor('#a-liste .li');
       await shot('13_artikel');
     });
+    const menueName = 'Selbsttest-Festmenü ' + new Date().toISOString().slice(11, 19);
+    await step('Menü anlegen', async () => {
+      if (!q('[data-a="a-kat"][data-kat="G:Menü"]')) return;          // Speisen nicht freigeschaltet
+      await tap('[data-a="a-kat"][data-kat="G:Menü"]');
+      await tap('.page-head [data-a="a-edit"]');
+      await waitFor('[data-f="name"]', top);
+      await type('[data-f="name"]', menueName, top());
+      await type('[data-f="beschr"]', 'Suppe\nBraten, vegetarisch: Gemüsestrudel\nDessert', top());
+      await tap('[data-f="preis"]', top); await num('45');
+      await shot('13e_menue_anlegen');
+      await tap('#ad-ok', top);
+      await dialoge();
+      await waitFor('#a-liste .li');
+    });
     await step('Neue Absprache · Kunde', async () => {
       await tap('.side [data-a="neu"]');
       await tap('#neu-ok', top);
@@ -133,11 +147,34 @@ window.avtoolSelftest = async function (pinCode = '0000') {
       await shot('03_schritt3_gaeste');
       await tap('.vfoot .btn.primary');
     });
+    await step('Speisen & Getränke', async () => {
+      await waitFor('#l-tiles');
+      if (q('#l-begr')) {
+        await tap('[data-a="b-art"][data-art="EIGEN"]');
+        await type('#b-text', 'Sekt zur Begrüßung');
+        await tap('[data-a="b-art"][data-art="NEIN"]');
+        await tap('[data-a="b-art"][data-art="EIGEN"]');
+        await type('#b-text', 'Sekt zur Begrüßung');
+      }
+      if (q('#l-speisen')) {
+        await tap('[data-a="s-modus"][data-modus="À-la-carte"]');
+        if (q('#l-speisen [data-a="s-wahl"]')) throw new Error('À la carte darf keine Menüauswahl zeigen');
+        await tap('[data-a="s-modus"][data-modus="Kleines Menü"]');
+        await type('#s-text', 'Suppe\nBraten\nDessert');
+        await shot('04a_kleines_menue');
+        await tap('[data-a="s-modus"][data-modus="Menü"]');
+        const kachel = [...document.querySelectorAll('#l-speisen .tile')].find(t => t.textContent.includes(menueName));
+        if (!kachel) throw new Error('Angelegtes Menü wird nicht angeboten');
+        await tap(kachel.querySelector('[data-a="s-wahl"]'));
+        if (!q('#l-speisen .tile.on') || !q('#l-pos .pos')) throw new Error('Menü wurde nicht gewählt');
+        await shot('04b_speisen_menue');
+      }
+    });
     await step('Leistungen', async () => {
       await waitFor('#l-tiles');
       await type('#l-suche', artikelName); await wait(320); await settle();
       await tap('#l-tiles [data-a="l-add"]');
-      if (!q('#l-pos .pos')) throw new Error('Position wurde nicht hinzugefügt');
+      if (![...document.querySelectorAll('#l-pos .pos')].some(p => p.textContent.includes(artikelName))) throw new Error('Position wurde nicht hinzugefügt');
       await shot('04_schritt4_leistungen');
     });
     await step('Kundenmodus ein/aus', async () => {

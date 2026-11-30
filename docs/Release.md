@@ -8,6 +8,17 @@ kein Excel, kein Browser, kein Server, kein .NET erforderlich.
 - Windows meldet beim ersten Start möglicherweise einen unbekannten Herausgeber (die EXE ist nicht signiert):
   „Weitere Informationen" > „Trotzdem ausführen".
 
+### Neu in 3.1.0 – Speisen & Getränke
+- **Mitgelieferte Beispielartikel werden entfernt** (einmalig beim ersten Start; selbst angelegte oder umbenannte
+  Artikel bleiben, in Vorgängen verwendete werden nur abgeschaltet).
+- **Schritt 4 „Speisen & Getränke":** Begrüßungsgetränk (Nein / eines Ihrer Getränke / eigene Absprache), dann
+  Speisen: à la carte (keine Artikelauswahl), kleines Menü (Speisen eintragen), Menü zum Pauschalpreis, Buffet in den
+  Stufen Basis / Standard / Premium mit Beschreibung und Pauschalpreis je Person, oder keine Speisen. Darunter die
+  weiteren Leistungen. Die Auswahl nach einzelnen Gängen entfällt.
+- **Artikel & Preise:** oben die Bereiche Menüs, Buffets und Begrüßungsgetränke mit kurzem Fenster (Name, was
+  enthalten ist, Preis je Person).
+- Die Vereinbarungen (Speisen des kleinen Menüs, Bemerkung zu à la carte, Begrüßungsgetränk) stehen im Vertrag.
+
 ### Neu in 3.0.0 – neue Oberfläche
 - **Die Bedienoberfläche ist komplett neu gebaut** und wird jetzt über die in Windows eingebaute Chromium-Engine
   (WebView2) gezeichnet – dieselbe Technik wie bei flüssig laufenden Web-/Electron-Programmen. Die bisherige

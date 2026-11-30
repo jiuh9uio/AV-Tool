@@ -32,7 +32,9 @@ public static class Schema
                           + "RechnungPLZ:T, RechnungOrt:T, AngelegtVon:T, AngelegtAm:D, GeaendertAm:D, "
                           // Standardfragen der Absprache
                           + "PersonenCirca:N, Vegetarier:N, Veganer:N, Allergien:T, Kinder:N, KinderAlter:T, HotelBenoetigt:N, HotelZimmer:N, "
-                          + "HotelNaechte:N, NoShowGebuehrPP:N");
+                          + "HotelNaechte:N, NoShowGebuehrPP:N, "
+                          // Speisen & Getränke: Begrüßungsgetränk (NEIN | ARTIKEL | EIGEN), Speisen des kleinen Menüs, Anmerkung zu den Speisen
+                          + "BegruessungArt:T, BegruessungText:T, MenueText:T, SpeisenHinweis:T");
         T("tblPositionen", "ID:N, VorgangID:T, LeistungID:N, Kategorie:T, Bezeichnung:T, Menge:N, Einheit:T, EinzelNetto:N, UStSatz:N, "
                            + "SelbstkostenEinheit:N, Hinweis:T, UVPNetto:N");
         T("tblKatalog", "ID:N, Kategorie:T, Bezeichnung:T, Beschreibung:T, Einkaufskosten:N, Selbstkosten:N, NettoVK:N, UStSatz:N, BruttoVK:N, "
