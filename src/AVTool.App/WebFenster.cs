@@ -1,4 +1,3 @@
-#if WEBUI
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -20,6 +19,19 @@ public class WebFenster : Window
     private readonly TaskCompletionSource<string> _testErgebnis = new();
     public Task<string> TestErgebnis => _testErgebnis.Task;
     public string BilderOrdner = "";
+
+    /// <summary>Arbeitsspeicher der Anzeigeprozesse (Chromium) dieses Programms in MB.</summary>
+    public double AnzeigeSpeicherMb()
+    {
+        double mb = 0;
+        try
+        {
+            foreach (var pi in _web.CoreWebView2.Environment.GetProcessInfos())
+                try { using var p = System.Diagnostics.Process.GetProcessById(pi.ProcessId); mb += p.WorkingSet64 / 1048576.0; } catch { /* beendet */ }
+        }
+        catch { /* nicht verfügbar */ }
+        return mb;
+    }
 
     public WebFenster(bool selbsttest = false)
     {
@@ -67,9 +79,9 @@ public class WebFenster : Window
         core.AddWebResourceRequestedFilter(Ursprung + "/*", CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += (_, e) =>
         {
-            var pfad = Uri.UnescapeDataString(new Uri(e.Request.Uri).AbsolutePath).TrimStart('/');
-            if (pfad.Length == 0) pfad = "index.html";
-            var datei = UiAssets.Get(pfad);
+            var pfad = Uri.UnescapeDataString(new Uri(e.Request.Uri).AbsolutePath);
+            if (pfad.Length <= 1) pfad = "/index.html";
+            var datei = UiAssets.Get(pfad) ?? UiAssets.Get(pfad.TrimStart('/'));
             e.Response = datei is { } d
                 ? core.Environment.CreateWebResourceResponse(new MemoryStream(d.Data), 200, "OK", $"Content-Type: {d.ContentType}\r\nCache-Control: no-store")
                 : core.Environment.CreateWebResourceResponse(null, 404, "Not Found", "");
@@ -84,7 +96,7 @@ public class WebFenster : Window
             if (_selbsttest) _testErgebnis.TrySetResult(JsonSerializer.Serialize(new { ok = false, error = "Anzeigeprozess beendet: " + e.ProcessFailedKind }));
             else core.Reload();
         };
-        core.Navigate(Ursprung + "/index.html" + (_selbsttest ? "?selftest=1" : ""));
+        core.Navigate(Ursprung + "/index.html" + (_selbsttest ? "?selftest=1&auto=1" : ""));
     }
 
     private async Task Nachricht(string json)
@@ -107,11 +119,8 @@ public class WebFenster : Window
                 return;
             }
             if (r.TryGetProperty("selftestResult", out var erg)) { _testErgebnis.TrySetResult(erg.GetRawText()); return; }
-            if (!r.TryGetProperty("method", out var m)) return;
-            var id = r.TryGetProperty("id", out var i) ? i.GetRawText() : "0";
-            var args = r.TryGetProperty("args", out var a) ? a.GetRawText() : "{}";
-            var antwort = UiApi.Call(m.GetString() ?? "", args);
-            _web.CoreWebView2.PostWebMessageAsJson("{\"id\":" + id + "," + antwort.TrimStart().Substring(1));
+            var antwort = UiApi.HandleMessage(json);
+            if (antwort != null) _web.CoreWebView2.PostWebMessageAsJson(antwort);
         }
         catch (Exception ex)
         {
@@ -119,4 +128,3 @@ public class WebFenster : Window
         }
     }
 }
-#endif

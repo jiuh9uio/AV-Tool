@@ -1,22 +1,18 @@
 using System.IO;
 using System.Windows;
-using System.Windows.Threading;
-using AVTool.App.Dialogs;
-using AVTool.App.Views;
 using AVTool.Core;
+using AVTool.Ui;
 
 namespace AVTool.App;
 
+/// <summary>Start des Programms: Datenbank öffnen, Programmfenster mit der Bedienoberfläche zeigen.</summary>
 public partial class App : Application
 {
-    /// <summary>Datenordner: neben dem Programm (portabel); falls dort nicht schreibbar, im Benutzerprofil.</summary>
-    public static string DataDir()
-    {
-        if (_dataDir != null) return _dataDir;
-        return _dataDir = DataDirSuchen();
-    }
-
     private static string? _dataDir;
+
+    /// <summary>Datenordner: neben dem Programm (portabel); falls dort nicht schreibbar, im Benutzerprofil.</summary>
+    public static string DataDir() => _dataDir ??= DataDirSuchen();
+
     private static string DataDirSuchen()
     {
         var env = Environment.GetEnvironmentVariable("AVTOOL_DATEN");
@@ -47,28 +43,18 @@ public partial class App : Application
         }
     }
 
-    public App()
-    {
-        // Auf Wunsch (Einstellungen > Systemdiagnose): Touch ueber die Windows-Zeigereingabe statt ueber die aeltere Stift-Schnittstelle.
-        try
-        {
-            Leistung.Zeigereingabe = File.Exists(Path.Combine(DataDir(), "zeigereingabe.an"));
-            Leistung.Schnellmodus = File.Exists(Path.Combine(DataDir(), "schnellmodus.an"));
-            if (Leistung.Zeigereingabe) AppContext.SetSwitch("Switch.System.Windows.Input.Stylus.EnablePointerSupport", true);
-        }
-        catch { /* Standardverarbeitung */ }
-    }
+    private const string Titel = "Smart Contract & Agreement Management";
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        bool selbsttest = Environment.GetEnvironmentVariable("AVTOOL_SELBSTTEST") == "1";
         Mail.Secrets = new WindowsSecretStore();
         Mail.OutlookSender = OutlookSender.Send;
-        if (Environment.GetEnvironmentVariable("AVTOOL_SELBSTTEST") == "1") { Shutdown(Selbsttest()); return; }
         DispatcherUnhandledException += (_, ev) =>
         {
-            try { Audit.LogEvent("FEHLER", "UI", "", ev.Exception.ToString()); } catch { /* ohne Protokoll weiter */ }
-            MessageBox.Show("Unerwarteter Fehler: " + ev.Exception.Message, "Smart Contract & Agreement Management", MessageBoxButton.OK, MessageBoxImage.Error);
+            try { Audit.LogEvent("FEHLER", "Programm", "", ev.Exception.ToString()); } catch { /* ohne Protokoll weiter */ }
+            if (!selbsttest) MessageBox.Show("Unerwarteter Fehler: " + ev.Exception.Message, Titel, MessageBoxButton.OK, MessageBoxImage.Error);
             ev.Handled = true;
         };
         try
@@ -82,189 +68,97 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Die Datenbank konnte nicht geöffnet werden:\n" + ex.Message, "Smart Contract & Agreement Management", MessageBoxButton.OK, MessageBoxImage.Error);
+            if (selbsttest) { File.WriteAllText(Path.Combine(DataDir(), "selbsttest_fehler.txt"), "Datenbank: " + ex); Shutdown(1); return; }
+            MessageBox.Show("Die Datenbank konnte nicht geöffnet werden:\n" + ex.Message, Titel, MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
         }
-        if (new PinDialog("Anmeldung", null, true).ShowDialog() != true) { Shutdown(0); return; }
-        Backup.AutoBackupIfDue();
-        var win = new MainWindow();
+        var win = new WebFenster(selbsttest);
         MainWindow = win;
-        win.Closed += (_, _) => { Db.CloseDb(); Shutdown(0); };
-        win.Show();
-        if (Security.IsDefaultPin(Security.UserName)) Ui.Info("Sie verwenden noch die Start-PIN 0000. Bitte ändern Sie die PIN unter »Einstellungen > Benutzer und PIN«.");
-        if (!Setup.Eingerichtet && Security.Can("RICHTLINIEN")) win.ShowEinrichtung();
-        else win.Erinnerungen();
-        // Einmal je Programmversion: kurzer Leistungstest; nur bei Auffälligkeiten wird er angezeigt.
-        var version = typeof(App).Assembly.GetName().Version?.ToString() ?? "";
-        if (Db.Cfg("SYS_LEISTUNG_VERSION") != version)
-            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => Ui.Guard(() =>
-            {
-                Db.SetCfg("SYS_LEISTUNG_VERSION", version);
-                var b = Leistung.Messen(true);
-                if (b.Any(x => x.Ampel == "PROBLEM" || (x.Ampel == "ACHTUNG" && x.Fix.Length > 0))) new DiagnoseDialog(b).ShowDialog();
-            })));
+        UiApi.Host = new WinHost(win);
+        Leistung.AnzeigeSpeicher = win.AnzeigeSpeicherMb;
+        win.Closed += (_, _) => { try { Db.CloseDb(); } catch { /* beim Beenden */ } Shutdown(0); };
+        if (!selbsttest) { win.Show(); return; }
+        Shutdown(await Selbsttest(win));
     }
 
-    /// <summary>Komplett neu beginnen: Sicherung, bisherige Datenbank umbenennen (bleibt erhalten), leere Datenbank anlegen.</summary>
-    public static string NeuBeginnen()
-    {
-        Security.Require("RICHTLINIEN");
-        try { Backup.BackupNow(); } catch { /* die alte Datei bleibt ohnehin erhalten */ }
-        var pfad = Db.Path!;
-        var alt = Path.Combine(Path.GetDirectoryName(pfad)!, $"avtool_bis_{DateTime.Now:yyyy-MM-dd_HHmmss}.db");
-        Db.CloseDb();
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-        foreach (var ext in new[] { "-wal", "-shm" }) if (File.Exists(pfad + ext)) File.Delete(pfad + ext);
-        File.Move(pfad, alt);
-        Db.OpenDb(pfad);
-        Paths.EnsureFolders();
-        Setup.BeispieleEntfernen(true);
-        Security.Login("Administrator", "0000");
-        return alt;
-    }
-
-    private static void Pump()
-    {
-        Current.Dispatcher.Invoke(DispatcherPriority.ApplicationIdle, new Action(() => { }));
-    }
-
-    /// <summary>Selbsttest der fertigen EXE (laeuft auf dem Build-Server): Datenbank anlegen, alle Bildschirme aufbauen,
-    /// Kernprozess bis zur unterzeichneten PDF, Bildschirmfotos speichern. Ergebnis: selbsttest_ok.txt bzw. selbsttest_fehler.txt.</summary>
-    private int Selbsttest()
+    /// <summary>Selbsttest der fertigen EXE (läuft auf dem Build-Server): Die Oberfläche bedient sich im echten Programmfenster selbst –
+    /// Anmeldung, Einrichtung, Artikel, Absprache in sieben Schritten, beide Unterschriften, unterzeichnete PDF – und speichert Bildschirmfotos.</summary>
+    private static async Task<int> Selbsttest(WebFenster win)
     {
         var dir = DataDir();
-        var schritt = "Start";
         try
         {
-            Ui.TestMode = true;
-            var dbPfad = Path.Combine(dir, "selbsttest.db");
-            if (File.Exists(dbPfad)) File.Delete(dbPfad);
-            Db.OpenDb(dbPfad);
-            Paths.EnsureFolders();
-            if (!Security.Login("Administrator", "0000")) throw new Exception("Anmeldung fehlgeschlagen");
-            foreach (var (ck, cv) in new[] { ("FIRMA_NAME", "Hotel & Restaurant Elbblick GmbH"), ("FIRMA_ANSCHRIFT", "Uferweg 5, 01067 Dresden"), ("FIRMA_VERTRETER", "Geschäftsführerin Anna Test"),
-                         ("FIRMA_EMAIL", "info@example.org"), ("FIRMA_REGISTER", "Amtsgericht Dresden HRB 00000"), ("FIRMA_BANK", "IBAN DE00 0000 0000 0000 0000 00") })
-                Db.SetCfg(ck, cv);
-            var shots = Path.Combine(dir, "bilder");
-            Directory.CreateDirectory(shots);
-            var win = new MainWindow { WindowState = WindowState.Normal, Width = 1366, Height = 800, Left = 0, Top = 0 };
-            MainWindow = win;
+            win.BilderOrdner = Path.Combine(dir, "bilder");
+            Directory.CreateDirectory(win.BilderOrdner);
+            win.Left = 0; win.Top = 0; win.Width = 1296; win.Height = 759;      // Inhalt etwa 1280 x 720 wie auf dem Tablet
+            var start = System.Diagnostics.Stopwatch.StartNew();
             win.Show();
-            void Shot(string name) { Pump(); Ui.Shot((FrameworkElement)win.Content, Path.Combine(shots, name + ".png")); }
-            var zeiten = new List<string>();
-            void Messen(string name, Action a) { var sw = System.Diagnostics.Stopwatch.StartNew(); a(); Pump(); zeiten.Add($"{name}: {sw.ElapsedMilliseconds} ms"); }
-
-            Pump();
-            zeiten.Add("Leerlauf direkt nach dem Start: " + Leistung.LeerlaufDetail(1500));
-            schritt = "Daten";
-            var kid = Agreement.NewKunde(new Row { ["Typ"] = "B2C", ["Anrede"] = "Frau", ["Vorname"] = "Erika", ["Nachname"] = "Mustermann", ["Strasse"] = "Hauptstraße 1", ["PLZ"] = "01067", ["Ort"] = "Dresden", ["Email"] = "kunde@example.org" });
-            var vid = Agreement.NewVorgang(kid, "Hochzeit");
-            var v = Agreement.GetVorgang(vid);
-            v["Datum"] = DateTime.Today.AddDays(200); v["Beginn"] = "16:00"; v["Ende"] = "23:00"; v["Personen"] = 80; v["MindestPersonen"] = 70; v["RaumID"] = 2;
-            v["Vegetarier"] = 6; v["Veganer"] = 2; v["Kinder"] = 5; v["KinderAlter"] = "3 bis 9 Jahre"; v["Allergien"] = "1 x Nüsse, 1 x Gluten"; v["HotelBenoetigt"] = 1; v["HotelZimmer"] = 8; v["HotelNaechte"] = 1;
-            v["AnzahlungProzent"] = 30; v["AnzahlungFaellig"] = DateTime.Today.AddDays(14); v["Serviceform"] = "Menü";
-            Agreement.SaveVorgang(v);
-            Shot("01_uebersicht");
-
-            schritt = "Vorgang oeffnen";
-            Messen("Vorgang öffnen", () => win.OpenVorgang(vid));
-            var page = (VorgangPage)win.Current!;
-            Shot("02_absprache_auftraggeber");
-            page.ShowStep(2);
-            Shot("03_absprache_gaeste_verpflegung");
-            schritt = "Leistungen";
-            Messen("Reiter Leistungen", () => page.ShowTab(1));
-            foreach (var id in new[] { 1, 14, 20 }) Messen("Leistung hinzufügen", () => page.AddLeistung(id));
-            page.ApplyNoShow();
-            Shot("04_leistungen_menue");
-            page.ToggleKundenmodus();
-            Shot("05_leistungen_kundenmodus");
-            page.ToggleKundenmodus();
-            schritt = "Kalkulation";
-            Messen("Reiter Kalkulation", () => page.ShowTab(2));
-            Shot("06_kalkulation");
-            schritt = "Vertrag";
-            Messen("Reiter Vertrag", () => page.ShowTab(3));
-            Shot("07_vertrag_vorschau");
-            page.SaveVersion();
-            page.RunCheck();
-            Shot("08_vertrag_pruefung");
-            page.Approve();
-            var cid = Contract.LatestContractId(vid);
-            schritt = "Abschluss";
-            Messen("Reiter Abschluss", () => page.ShowTab(5));
-            page.SetBestaetigt(true);
-            foreach (var rolle in new[] { "KUNDE", "FIRMA" })
-            {
-                var dlg = new SignatureDialog(cid, rolle);
-                dlg.Show();
-                dlg.AddStroke(Enumerable.Range(0, 40).Select(i => new Point(60 + i * 9, 150 + Math.Sin(i / 2.0) * 45)));
-                dlg.AddStroke(new[] { new Point(430, 110), new Point(470, 190), new Point(520, 120) });
-                Pump();
-                if (rolle == "KUNDE") Ui.Shot((FrameworkElement)dlg.Content, Path.Combine(shots, "09_unterschrift.png"));
-                dlg.Accept();
-                dlg.Close();
-            }
-            page.AFinal();
-            var c = Contract.GetContract(cid);
-            if (c.N("Gesperrt") != 1 || !File.Exists(c.S("PdfPfad")) || new FileInfo(c.S("PdfPfad")).Length < 5000) throw new Exception("Finale PDF fehlt oder ist zu klein");
-            File.Copy(c.S("PdfPfad"), Path.Combine(shots, "vertrag_unterzeichnet.pdf"), true);
-            Shot("10_abschluss");
-            schritt = "Akte";
-            Messen("Reiter Akte", () => page.ShowTab(4));
-            Shot("11_vorgangsakte");
-            schritt = "Stammdaten";
-            Messen("Übersicht", () => win.ShowDashboard());
-            Shot("12_uebersicht_mit_vorgang");
-            var ap = new ArtikelPage();
-            Messen("Artikel & Preise", () => win.Show(ap));
-            if (ap.Count == 0) throw new Exception("Artikelliste leer");
-            Shot("13_artikel");
-            void DlgShot(Window d, string name) { d.Show(); Pump(); Ui.Shot((FrameworkElement)d.Content, Path.Combine(shots, name + ".png")); d.Close(); }
-            DlgShot(new ArtikelDialog(14), "13a_artikel_aendern");
-            DlgShot(new TimeDialog("18:30"), "13b_uhrzeit");
-            DlgShot(new NumDialog("Preis in Euro", 49.9, true), "13c_ziffernblock");
-            DlgShot(new DateDialog(DateTime.Today.AddDays(200)), "13d_datum");
-            foreach (var (tbl, titel, recht) in new[] { ("tblRegeln", "Beratungsregeln", "RICHTLINIEN"), ("tblKlauseln", "Klauselbibliothek", "KLAUSELN_PFLEGEN"), ("tblRecht", "Rechtsdatenbank", "RECHT_PFLEGEN") })
-            {
-                var tp = new TablePage(tbl, titel, recht);
-                win.Show(tp);
-                if (tp.Count == 0) throw new Exception("Tabelle leer: " + tbl);
-                tp.SelectFirst();
-                Shot("13_" + tbl);
-            }
-            win.Show(new SettingsPage(win));
-            Shot("14_einstellungen");
-            schritt = "Einrichtung";
-            DlgShot(new ResetDialog(), "15_neu_einrichten");
-            var bericht = Setup.BeispieleEntfernen();
-            if (Db.AllRows("tblKatalog").Any(r => r.N("Aktiv") == 1) || Setup.Eingerichtet) throw new Exception("Beispielwerte nicht entfernt: " + bericht);
-            win.ShowEinrichtung();
-            var ep = (EinrichtungPage)win.Current!;
-            for (var i = 0; i < 6; i++) { var nr = i; Messen("Einrichtung Schritt " + (i + 1), () => ep.Show(nr)); Shot("16_einrichtung_" + (i + 1)); }
-            win.Show(new ArtikelPage());
-            Shot("17_artikel_leer");
-            var login = new PinDialog("Anmeldung", null, true);
-            login.Show(); Pump();
-            Ui.Shot((FrameworkElement)login.Content, Path.Combine(shots, "00_anmeldung.png"));
-            login.Close();
-            schritt = "Leistung";
-            var proc = System.Diagnostics.Process.GetCurrentProcess();
-            for (var i = 1; i <= 4; i++) zeiten.Add($"Leerlauf {i} nach dem Durchlauf: " + Leistung.LeerlaufDetail(1500));
-            var befunde = Leistung.Messen();
-            proc.Refresh();
-            zeiten.Add($"--- Ressourcen nach dem kompletten Durchlauf: Arbeitsspeicher {proc.WorkingSet64 / 1048576} MB (eigener Speicher {proc.PrivateMemorySize64 / 1048576} MB, Spitze {proc.PeakWorkingSet64 / 1048576} MB), Prozessorzeit gesamt {proc.TotalProcessorTime.TotalSeconds:0.0} s, Laufzeit {(DateTime.Now - proc.StartTime).TotalSeconds:0.0} s");
-            zeiten.Add("--- Leistungstest:\n  " + Leistung.AlsText(befunde).Replace("\r\n", "\n").Replace("\n", "\n  "));
-            DlgShot(new DiagnoseDialog(befunde), "18_leistungstest");
-            File.WriteAllText(Path.Combine(dir, "selbsttest_ok.txt"), "" + $"Selbsttest bestanden: {Path.GetFileName(c.S("PdfPfad"))} ({new FileInfo(c.S("PdfPfad")).Length} Bytes), PDF-Prüfwert {c.S("PdfHash")}\nReaktionszeiten (inkl. Bildaufbau, jeweils erster Aufruf):\n  " + string.Join("\n  ", zeiten) + "\n");
+            var fertig = await Task.WhenAny(win.TestErgebnis, Task.Delay(TimeSpan.FromSeconds(150)));
+            if (fertig != win.TestErgebnis) throw new Exception("Zeitüberschreitung: Die Oberfläche hat kein Ergebnis gemeldet.");
+            var bericht = await win.TestErgebnis;
+            using var doc = System.Text.Json.JsonDocument.Parse(bericht);
+            var r = doc.RootElement;
+            bool ok = r.TryGetProperty("ok", out var o) && o.ValueKind == System.Text.Json.JsonValueKind.True;
+            if (!ok) throw new Exception("Durchlauf fehlgeschlagen: " + bericht);
+            var vertraege = Db.AllRows("tblVertraege").Where(c => c.N("Gesperrt") == 1 && File.Exists(c.S("PdfPfad"))).ToList();
+            if (vertraege.Count == 0) throw new Exception("Es wurde keine unterzeichnete PDF erzeugt.");
+            var c0 = vertraege[0];
+            if (new FileInfo(c0.S("PdfPfad")).Length < 5000) throw new Exception("Finale PDF ist zu klein");
+            File.Copy(c0.S("PdfPfad"), Path.Combine(win.BilderOrdner, "vertrag_unterzeichnet.pdf"), true);
+            var z = new List<string>();
+            if (r.TryGetProperty("steps", out var steps))
+                foreach (var s in steps.EnumerateArray()) z.Add($"{s.GetProperty("name").GetString()}: {s.GetProperty("ms").GetDouble():0} ms");
+            var p = System.Diagnostics.Process.GetCurrentProcess();
+            p.Refresh();
+            var text = $"Selbsttest bestanden (Oberfläche im echten Programmfenster, WebView2): {Path.GetFileName(c0.S("PdfPfad"))} ({new FileInfo(c0.S("PdfPfad")).Length} Bytes), PDF-Prüfwert {c0.S("PdfHash")}\n"
+                       + $"Dauer {start.Elapsed.TotalSeconds:0.0} s. Schritte:\n  " + string.Join("\n  ", z) + "\n"
+                       + (r.TryGetProperty("perf", out var perf) ? "Reaktionszeiten: " + perf.GetRawText() + "\n" : "")
+                       + $"Ressourcen: Programm {p.WorkingSet64 / 1048576} MB, Anzeige {win.AnzeigeSpeicherMb():0} MB, Prozessorzeit des Programms {p.TotalProcessorTime.TotalSeconds:0.0} s\n"
+                       + "Leistungstest:\n  " + Leistung.AlsText(Leistung.Messen()).Replace("\n", "\n  ") + "\n";
+            File.WriteAllText(Path.Combine(dir, "selbsttest_ok.txt"), text);
             Db.CloseDb();
             return 0;
         }
         catch (Exception ex)
         {
-            File.WriteAllText(Path.Combine(dir, "selbsttest_fehler.txt"), $"Schritt: {schritt}\n{ex}\nLetzte Meldung: {Ui.LastMessage}\n");
+            File.WriteAllText(Path.Combine(dir, "selbsttest_fehler.txt"), ex + "\n");
             return 1;
         }
     }
+}
+
+/// <summary>Was die Oberfläche von Windows braucht: Dateien öffnen, Ordner/Dateien wählen, beenden, Leistungstest.</summary>
+public sealed class WinHost : IUiHost
+{
+    private readonly Window _win;
+    public WinHost(Window win) => _win = win;
+    public string DataDir => App.DataDir();
+    public void OpenFile(string path)
+    {
+        if (Environment.GetEnvironmentVariable("AVTOOL_SELBSTTEST") == "1") return;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+    }
+    public string? PickFolder(string title)
+    {
+        var d = new Microsoft.Win32.OpenFolderDialog { Title = title };
+        return d.ShowDialog(_win) == true ? d.FolderName : null;
+    }
+    public string? PickFile(string title, string filter)
+    {
+        var d = new Microsoft.Win32.OpenFileDialog { Title = title, Filter = filter };
+        return d.ShowDialog(_win) == true ? d.FileName : null;
+    }
+    public void Quit() => _win.Dispatcher.BeginInvoke(new Action(_win.Close));
+    public string RestartRequiredNote => "";
+    public IDictionary<string, string> Diagnose() => new Dictionary<string, string>
+    {
+        ["Windows"] = Environment.OSVersion.VersionString,
+        ["Programmversion"] = Version,
+        ["Datenordner"] = App.DataDir(),
+    };
+    public string StartFresh() => UiApi.StartFreshDefault();
+    public IReadOnlyList<UiBefund> Befunde(bool schnell) => Leistung.Messen();
+    public string ApplyFix(string fix) => Leistung.Anwenden(fix);
+    public string Version => typeof(App).Assembly.GetName().Version?.ToString(3) ?? "";
 }

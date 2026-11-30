@@ -1,0 +1,341 @@
+// Start, Anmeldung, Rahmen mit Navigation, Übersicht, Vorgangsliste, Artikel & Preise, Einstellungen, Stammdatentabellen.
+import { call } from './bridge.js';
+import { $, $$, html, raw, icon, on, onInput, guard, modal, info, warn, ask, input, toast, pickPin, pinKeys, pinLogik, pickOption, fmtEuro, round2 } from './ui.js';
+import { S, go, route, mainEl, fullEl, setNav, runMeldungen } from './core.js';
+import { field, collect, setNum } from './form.js';
+import './vorgang.js';
+import './setup.js';
+
+// ================================================================ Anmeldung
+function showLogin() {
+  const users = S.session.users;
+  let user = users[0] || '', pin = '';
+  $('#app').innerHTML = html`<div class="login"><div class="login-card">
+      <div class="login-bild" style="background-image:linear-gradient(180deg,rgba(22,35,63,0) 45%,rgba(12,21,40,.92)),url(img/start.jpg)"><b>Von der Absprache zum Vertrag</b><span>Beraten, kalkulieren, prüfen, unterschreiben.</span></div>
+      <div class="login-form">
+        <div class="login-kopf"><img src="img/logo.png" alt=""><div><h1>Willkommen</h1><div class="hint">Smart Contract &amp; Agreement Management</div></div></div>
+        <div class="field"><label>Benutzer</label><button class="pick" id="l-user"><span>${user}</span>${icon('down')}</button></div>
+        <div class="field"><label>PIN</label><div class="pindots leer" style="margin:0"></div></div>
+        ${pinKeys()}
+        <button class="btn ghost" id="l-exit" style="align-self:flex-end;min-height:44px">Beenden</button>
+      </div></div></div>`;
+  const el = $('.login');
+  let zeigen;
+  const anmelden = () => guard(async () => {
+    try {
+      const r = await call('auth.login', { name: user, pin });
+      S.session = r.session;
+      if (r.einrichtung) { await go('einrichtung', { schritt: 0 }); await runMeldungen(r.meldungen); }
+      else { await go('dashboard'); await runMeldungen(r.meldungen); }
+    } catch (e) { pin = ''; zeigen(); throw e; }
+  });
+  zeigen = pinLogik(el, () => pin, v => { pin = v; }, anmelden);
+  $('#l-user').addEventListener('click', () => guard(async () => {
+    const v = await pickOption({ titel: 'Benutzer wählen', opt: users.map(u => ({ v: u, t: u })), wert: user });
+    if (v) { user = v; $('#l-user span').textContent = v; pin = ''; zeigen(); }
+  }));
+  $('#l-exit').addEventListener('click', () => guard(() => call('app.quit')));
+  // Mit angeschlossener Tastatur: Ziffern, Rücktaste und Eingabe wirken wie der Ziffernblock.
+  const taste = ev => {
+    if (!document.body.contains(el)) { document.removeEventListener('keydown', taste); return; }
+    if ($('.modal-back')) return;
+    const k = /^\d$/.test(ev.key) ? ev.key : ev.key === 'Backspace' ? 'B' : ev.key === 'Enter' ? 'OK' : '';
+    if (k) { ev.preventDefault(); $(`.login [data-k="${k}"]`).click(); }
+  };
+  document.addEventListener('keydown', taste);
+}
+
+async function boot() {
+  S.session = await call('app.boot');
+  if (!S.session.loggedIn) { showLogin(); return; }
+  if (S.session.kundenmodus) { showLogin(); return; }   // Sicherheitsnetz: nach einem Neuladen nie ungeprüft im Kundenmodus weiterarbeiten
+  await go('dashboard');
+}
+
+on('nav', el => go(el.dataset.p));
+on('quit', async () => { await call('app.quit'); });
+on('logout', async () => { S.session = await call('auth.logout'); showLogin(); });
+
+// ================================================================ Übersicht
+let dash = null, dashKpi = 'OFFENE_ABSPRACHEN';
+route('dashboard', async () => {
+  dash = await call('dashboard.get');
+  setNav('dashboard');
+  mainEl().innerHTML = html`<div class="page">
+    <div class="page-head"><div><div class="eyebrow">${dash.datum}</div><h1>Übersicht</h1></div>
+      <div class="btns"><button class="btn" data-a="d-queue">Versandwarteschlange (${dash.queue})</button><button class="btn" data-a="d-backup">Datensicherung</button><button class="btn" data-a="nav" data-p="dashboard">Aktualisieren</button></div></div>
+    ${dash.offen.length ? html`<div class="banner"><span class="grow">Noch einrichten: ${dash.offen.join(', ')}</span><button class="btn" data-a="s-einrichtung" data-schritt="0" style="min-height:44px">Einrichtung öffnen</button></div>` : ''}
+    <div class="kpis">${dash.kpis.map(k => html`<button class="kpi${k.kritisch ? ' krit' : ''}${k.code === 'UMSATZ' ? ' geld' : ''}" data-a="d-kpi" data-code="${k.code}"><b>${k.wert}</b><span>${k.titel}</span></button>`)}</div>
+    <div class="card grow col" style="padding:14px 16px"><h2 id="d-titel"></h2><div class="scroll grow list" id="d-liste"></div></div>
+  </div>`;
+  zeigeKpi();
+});
+function zeigeKpi() {
+  const k = dash.kpis.find(x => x.code === dashKpi) || dash.kpis[0];
+  for (const b of $$('.kpi')) b.classList.toggle('on', b.dataset.code === k.code);
+  $('#d-titel').textContent = `${k.titel} (${k.liste.length})`;
+  $('#d-liste').innerHTML = k.liste.length
+    ? html`${k.liste.map(e => html`<button class="li" data-a="v-open" data-vid="${e.vid}"><span class="grow cut">${e.text}</span>${icon('right')}</button>`)}`
+    : html`<div class="leer">Keine Vorgänge zu dieser Kennzahl. Tippen Sie oben eine andere Kennzahl an oder legen Sie links eine neue Absprache an.</div>`;
+}
+on('d-kpi', el => { dashKpi = el.dataset.code; zeigeKpi(); });
+on('d-backup', async () => { const r = await call('dashboard.backup'); await info(r.meldung); });
+on('d-queue', async () => {
+  const r = await call('mail.queue', {});
+  if (r.n === 0) await info(r.meldung);
+  else if (await ask(r.meldung)) await info((await call('mail.queue', { senden: true })).meldung);
+  await go('dashboard');
+});
+
+// ================================================================ Vorgänge
+let vliste = [];
+route('vorgaenge', async () => {
+  vliste = (await call('vorgaenge.list')).rows;
+  setNav('vorgaenge');
+  mainEl().innerHTML = html`<div class="page">
+    <div class="page-head"><h1>Vorgänge</h1><div class="btns"><button class="btn primary" data-a="neu">${icon('plus')} Neue Absprache</button></div></div>
+    <div class="card grow col" style="padding:14px 16px">
+      <div class="field" style="margin-bottom:8px"><label>Suche nach Nummer, Kunde, Art oder Status</label><input class="inp" data-i="vl-suche" id="vl-suche" autocomplete="off" spellcheck="false"></div>
+      <div class="scroll grow list" id="vl-liste"></div>
+    </div></div>`;
+  fuelleVorgaenge('');
+});
+function fuelleVorgaenge(s) {
+  s = s.trim().toLowerCase();
+  const rows = s ? vliste.filter(v => v.such.includes(s)) : vliste;
+  $('#vl-liste').innerHTML = rows.length ? html`${rows.slice(0, 400).map(v => html`<button class="li" data-a="v-open" data-vid="${v.vid}">
+      <b style="width:128px;flex:none">${v.vid}</b><span style="width:96px;flex:none">${v.datum}</span><span class="cut" style="width:190px;flex:none">${v.art}</span>
+      <span class="grow cut">${v.kunde}</span><span class="chip">${v.status}</span><span style="width:78px;flex:none;text-align:right" class="hint">${v.pers}</span>${icon('right')}</button>`)}`
+    : html`<div class="leer">${vliste.length ? 'Kein Vorgang passt zur Suche.' : 'Noch keine Vorgänge. Tippen Sie auf »Neue Absprache«.'}</div>`;
+}
+onInput('vl-suche', el => fuelleVorgaenge(el.value));
+on('v-open', el => go('vorgang', { vid: el.dataset.vid }));
+
+on('neu', async () => {
+  const d = await call('vorgang.neuInfo');
+  if (!d.arten.length) { await warn('Es sind keine Veranstaltungsarten hinterlegt (Einstellungen > Veranstaltungsarten).'); return; }
+  const kunden = [{ v: '0', t: 'Neuer Kunde' }].concat(d.kunden.map(k => ({ v: String(k.id), t: `${k.id}: ${k.name}` })));
+  const r = await modal({
+    title: 'Neue Absprache', width: 640,
+    body: html`<div class="fgrid">
+      ${field({ id: 'typ', typ: 'choice', label: 'Privat oder geschäftlich?', wert: 'B2C', span: 12, opt: [{ v: 'B2C', t: 'Privat' }, { v: 'B2B', t: 'Geschäftlich' }, { v: 'OEFF', t: 'Öffentliche Einrichtung' }] })}
+      ${field({ id: 'art', typ: 'select', label: 'Veranstaltungsart', wert: d.arten[0], span: 12, opt: d.arten.map(a => ({ v: a, t: a })) })}
+      ${field({ id: 'kundeId', typ: 'select', label: 'Auftraggeber', wert: '0', span: 12, opt: kunden })}</div>`,
+    foot: html`<button class="btn ghost" data-close="">Abbrechen</button><button class="btn primary" id="neu-ok" style="min-width:220px">Anlegen und öffnen</button>`,
+    setup(el, close) { $('#neu-ok', el).addEventListener('click', () => close(JSON.stringify(collect(el)))); },
+  });
+  if (!r) return;
+  const w = JSON.parse(r);
+  const { vid } = await call('vorgang.neu', { typ: w.typ, art: w.art, kundeId: +w.kundeId });
+  await go('vorgang', { vid });
+});
+
+// ================================================================ Artikel & Preise
+let artKat = '';
+route('artikel', async a => {
+  if (a && a.kat != null) artKat = a.kat;
+  const d = await call('artikel.list', { kat: artKat });
+  artKat = d.kat;
+  setNav('artikel');
+  mainEl().innerHTML = html`<div class="page">
+    <div class="page-head"><div><h1>Artikel &amp; Preise</h1><div class="hint">Links den Bereich antippen. Einen Artikel antippen, um ihn zu ändern – oder »Neuer Artikel«.</div></div>
+      <div class="btns"><button class="btn primary big" data-a="a-edit" data-id="0">${icon('plus')} Neuer Artikel</button></div></div>
+    <div class="split grow" style="grid-template-columns:250px minmax(0,1fr)">
+      <div class="card col" style="padding:14px 10px"><h2 style="padding:0 8px">Bereiche</h2><div class="scroll grow col">${d.bereiche.map(b => html`<button class="kat row${b.tag === d.kat ? ' on' : ''}" data-a="a-kat" data-kat="${b.tag}"><span class="grow cut">${b.text}</span><span class="hint">${b.n}</span></button>`)}</div></div>
+      <div class="card col" style="padding:14px 16px"><h2>${d.titel}</h2><div class="scroll grow list" id="a-liste">${d.items.length ? d.items.map(i => html`<button class="li" data-a="a-edit" data-id="${i.id}" style="${i.aktiv ? '' : 'opacity:.55'}">
+          <span class="grow" style="min-width:0"><div class="t1">${i.name}</div><div class="t2">${i.unter}</div></span>
+          <span style="text-align:right;flex:none"><div style="font-weight:600;font-size:17px;color:var(--primary)">${i.brutto}</div><div class="hint" style="font-size:12.5px">${i.netto}</div></span>
+          <span class="hint" style="width:86px;flex:none">${i.einheit}</span>${icon('right')}</button>`) : html`<div class="leer">${d.leer}</div>`}</div></div>
+    </div></div>`;
+});
+on('a-kat', el => go('artikel', { kat: el.dataset.kat }));
+on('a-edit', async el => { if (await artikelDialog(+el.dataset.id, artKat, '')) await go('artikel'); });
+
+/** Artikel anlegen oder ändern – wenige Felder, Preise und Mengen ohne Tastatur. Rückgabe: true, wenn gespeichert. */
+export async function artikelDialog(id, kat, gang) {
+  const d = await call('artikel.form', { id, kat, gang });
+  const w = d.werte;
+  let netto = w.netto;            // maßgeblich; ändert sich nur, wenn Preis oder Steuersatz wirklich geändert werden
+  const faktor = ust => 1 + (+ust || 0) / 100;
+  const O = l => l.map(x => ({ v: x, t: x || '–' }));
+  const r = await modal({
+    title: d.titel, width: 920,
+    body: html`<div class="fgrid">
+      ${field({ id: 'name', typ: 'text', label: 'Bezeichnung', wert: w.name, span: 7 })}
+      ${field({ id: 'kat', typ: 'select', label: 'Bereich', wert: w.kat, span: 5, opt: O(d.kategorien) })}
+      ${field({ id: 'preis', typ: 'num', label: 'Preis', wert: round2(w.netto * faktor(w.ust)), span: 3, titel: 'Preis in Euro', einheit: '€' })}
+      ${field({ id: 'art', typ: 'choice', label: 'Preis ist', wert: 'B', span: 4, opt: [{ v: 'B', t: 'inkl. MwSt.' }, { v: 'N', t: 'netto' }] })}
+      ${field({ id: 'ust', typ: 'choice', label: 'Mehrwertsteuer', wert: w.ust, span: 5, opt: [{ v: '7', t: '7 %' }, { v: '19', t: '19 %' }, { v: '0', t: '0 %' }] })}
+      <div class="s12 hint" id="ad-info" style="margin-top:-4px"></div>
+      ${field({ id: 'einheit', typ: 'choice', label: 'Abrechnung je', wert: w.einheit, span: 12, opt: O(d.einheiten) })}
+      <div class="s12 fgrid" id="ad-speise">
+        ${field({ id: 'gang', typ: 'select', label: 'Gang (für die Menüauswahl)', wert: w.gang, span: 5, opt: d.gaenge.map(g => ({ v: g, t: g || 'kein Gang' })) })}
+        ${field({ id: 'kost', typ: 'choice', label: 'Kostform', wert: w.kost, span: 7, opt: [{ v: '', t: 'normal' }, { v: 'vegetarisch', t: 'vegetarisch' }, { v: 'vegan', t: 'vegan' }] })}</div>
+      ${field({ id: 'beschr', typ: 'text', label: 'Beschreibung (erscheint im Vertrag)', wert: w.beschr, span: 12 })}
+      ${field({ id: 'schnell', typ: 'check', label: 'In der Schnellwahl zeigen', wert: w.schnell, span: 6 })}
+      ${field({ id: 'aktiv', typ: 'check', label: 'Aktiv (wird angeboten)', wert: w.aktiv, span: 6 })}
+      <div class="s12 fgrid" id="ad-mehr" hidden>
+        ${d.hatKalkulation ? field({ id: 'kosten', typ: 'num', label: 'Eigene Kosten je Einheit (intern)', wert: w.kosten, span: 5, titel: 'Eigene Kosten je Einheit in Euro', einheit: '€' }) : ''}
+        ${field({ id: 'mind', typ: 'stepper', label: 'Mindestmenge', wert: w.mind, span: 4 })}</div>
+    </div>`,
+    foot: html`<button class="btn ghost left" id="ad-mehrbtn">Weitere Angaben</button><button class="btn ghost" data-close="">Abbrechen</button><button class="btn primary" id="ad-ok" style="min-width:190px">Speichern</button>`,
+    setup(el, close) {
+      const zeigen = () => {
+        const v = collect(el);
+        $('#ad-speise', el).hidden = v.kat !== 'Speisen';
+        const b = round2(netto * faktor(v.ust));
+        $('#ad-info', el).textContent = netto > 0 ? `Privatkunden sehen ${fmtEuro(b)} (inkl. MwSt.), Geschäftskunden ${fmtEuro(netto)} netto – jeweils als unverbindliche Preisempfehlung.` : 'Bitte den Preis antippen und eingeben.';
+      };
+      el.addEventListener('fchange', ev => {
+        const v = collect(el), f = faktor(v.ust);
+        if (ev.detail.id === 'preis') netto = v.art === 'B' ? Math.round(v.preis / f * 10000) / 10000 : v.preis;
+        else if (ev.detail.id === 'ust') { if (v.art === 'B') netto = Math.round(v.preis / f * 10000) / 10000; }
+        else if (ev.detail.id === 'art') setNum($('[data-f="preis"]', el), round2(v.art === 'B' ? netto * f : netto));
+        zeigen();
+      });
+      $('#ad-mehrbtn', el).addEventListener('click', () => { const m = $('#ad-mehr', el); m.hidden = !m.hidden; });
+      $('#ad-ok', el).addEventListener('click', () => guard(async () => {
+        const v = collect(el);
+        const res = await call('artikel.save', { id, name: v.name, beschr: v.beschr, kat: v.kat, ust: v.ust, netto, einheit: v.einheit, gang: v.gang, kost: v.kost, schnell: v.schnell, aktiv: v.aktiv, kosten: v.kosten ?? w.kosten, mind: v.mind });
+        close('ok');
+        if (res.meldung) await info(res.meldung);
+      }));
+      zeigen();
+    },
+  });
+  return r === 'ok';
+}
+
+// ================================================================ Einstellungen
+let settings = null;
+route('einstellungen', async () => {
+  settings = await call('settings.get');
+  setNav('einstellungen');
+  mainEl().innerHTML = html`<div class="page">
+    <div class="page-head"><h1>Einstellungen</h1><div class="btns"><span class="hint cut" style="max-width:520px">${settings.fuss}</span></div></div>
+    <div class="scroll grow" style="padding:2px 6px 2px 2px">${settings.gruppen.map(g => html`<h2>${g.titel}</h2><div class="hint" style="margin:0 0 10px">${g.hinweis}</div>
+      <div class="kacheln">${g.kacheln.map(k => html`<button class="kachel" data-a="s-kachel" data-id="${k.id}"><b>${k.titel}</b><span>${k.text}</span></button>`)}</div>`)}</div>
+  </div>`;
+});
+on('s-kachel', async el => {
+  const k = settings.gruppen.flatMap(g => g.kacheln).find(x => x.id === el.dataset.id);
+  switch (k.typ) {
+    case 'tabelle': await go('tabelle', { id: k.id }); break;
+    case 'einrichtung': await go('einrichtung', { schritt: k.arg, zurueck: 'einstellungen' }); break;
+    case 'reset': await go('reset'); break;
+    case 'diagnose': await diagnose(false); break;
+    case 'smtp': {
+      const f = await call('settings.smtp', {});
+      const pw = await input('SMTP-Passwort', f.frage, { passwort: true });
+      if (pw) await info((await call('settings.smtp', { pw })).meldung);
+      break;
+    }
+    case 'backupExtern': { const r = await call('settings.backupExtern'); if (r.meldung) await info(r.meldung); break; }
+    case 'loeschkonzept': {
+      const r = await call('settings.loeschkonzept', {});
+      if (r.frage) { if (await ask(r.frage)) await info((await call('settings.loeschkonzept', { ausfuehren: true })).meldung); }
+      else await info(r.meldung);
+      break;
+    }
+    case 'pruefliste': await info((await call('settings.pruefliste')).meldung); break;
+  }
+});
+
+export async function diagnose(schnell) {
+  const d = await call('diagnose.get', { schnell });
+  const p = (window.avtoolPerf || []).filter(x => x.ms >= 120).slice(-15).reverse();
+  const oberflaeche = p.length ? `Bildwechsel über 0,12 Sekunden (Antippen bis fertig gezeichnet):\n` + p.map(x => `${Math.round(x.ms)} ms  ${x.name}`).join('\n') : 'Seit Programmstart war jeder Bildwechsel schneller als 0,12 Sekunden.';
+  const r = await modal({
+    title: 'Leistungstest', width: 920,
+    body: html`<h2 style="margin-bottom:12px">${d.kopf}</h2>
+      ${d.befunde.map(b => html`<div class="befund"><span class="chip st-${b.stufe}">${b.label}</span>
+        <div><b>${b.titel}${b.wert ? ':  ' + b.wert : ''}</b><div class="hint">${b.text}</div></div>
+        ${b.fix ? html`<button class="btn ${b.ampel === 'PROBLEM' || b.ampel === 'ACHTUNG' ? 'primary' : ''}" data-close="fix:${b.fix}">${b.fixText}</button>` : html`<span></span>`}</div>`)}
+      <div class="hint pre">${oberflaeche}\n\n${d.langsam}</div>`,
+    foot: html`<button class="btn ghost left" id="dg-copy">Ergebnis kopieren</button><button class="btn primary" data-close="" style="min-width:160px">Schließen</button>`,
+    setup(el) {
+      $('#dg-copy', el).addEventListener('click', async () => {
+        const text = d.text + '\n' + oberflaeche;
+        try { await navigator.clipboard.writeText(text); toast('Das Ergebnis liegt in der Zwischenablage.'); }
+        catch { toast('Kopieren ist hier nicht möglich.'); }
+      });
+    },
+  });
+  if (r && r.startsWith('fix:')) { const m = await call('diagnose.fix', { fix: r.slice(4) }); if (m.meldung) await info(m.meldung); }
+}
+
+// ================================================================ Stammdatentabellen
+let tab = null, tabKey = null, tabSuche = '';
+route('tabelle', async a => {
+  tab = await call('table.get', { id: a.id });
+  tabKey = null; tabSuche = '';
+  setNav('einstellungen');
+  const k = tab.knoepfe;
+  mainEl().innerHTML = html`<div class="page" style="gap:8px">
+    <div class="page-head"><button class="btn" data-a="nav" data-p="einstellungen">${icon('left')} Zurück</button><h1 class="cut">${tab.titel}</h1>
+      <div class="btns">${k.pruefen ? html`<button class="btn" data-a="t-verify">Als geprüft dokumentieren</button>` : ''}${k.csv ? html`<button class="btn" data-a="t-csv">CSV-Import</button>` : ''}
+        ${k.pin ? html`<button class="btn" data-a="t-pin">PIN setzen</button>` : ''}${k.kette ? html`<button class="btn" data-a="t-kette">Protokollkette prüfen</button>` : ''}
+        ${k.neu ? html`<button class="btn" data-a="t-neu">${icon('plus')} Neu</button>` : ''}${k.speichern ? html`<button class="btn primary" data-a="t-save" style="min-width:140px">Speichern</button>` : ''}</div></div>
+    <div class="hint" style="flex:none">${tab.hinweis}</div>
+    <div class="split split-t grow">
+      <div class="card col" style="padding:12px 12px"><input class="inp" data-i="t-suche" placeholder="Suchen …" autocomplete="off" spellcheck="false" style="margin-bottom:8px;flex:none"><div class="scroll grow list" id="t-liste"></div></div>
+      <div class="card col" style="padding:14px 16px"><div class="scroll grow" id="t-form" style="padding:2px"></div></div>
+    </div></div>`;
+  fuelleTab();
+  formTab(null);
+});
+function fuelleTab() {
+  const s = tabSuche.trim().toLowerCase();
+  const rows = tab.rows.filter(r => s ? r.such.includes(s) : !r.nurSuche);
+  $('#t-liste').innerHTML = rows.length ? html`${rows.slice(0, 500).map(r => html`<button class="li${r.key === tabKey ? ' on' : ''}" data-a="t-row" data-key="${r.key}"><b style="width:188px;flex:none" class="cut">${r.a}</b><span class="grow cut">${r.b}</span></button>`)}` : html`<div class="leer">Keine Einträge.</div>`;
+}
+function formTab(werte) {
+  $('#t-form').innerHTML = werte || tab.knoepfe.neu
+    ? html`<div class="fgrid">${tab.felder.map(f => {
+        const v = werte ? werte[f.name] ?? '' : f.name === 'Aktiv' ? '1' : '';
+        return html`<div class="field s12"><label>${f.label}</label>${f.lang
+          ? html`<textarea class="inp" data-tf="${f.name}" style="min-height:${f.gross ? 260 : 100}px"${raw(f.ro ? ' readonly' : '')}>${v}</textarea>`
+          : html`<input class="inp" data-tf="${f.name}" value="${v}" autocomplete="off" spellcheck="false"${raw(f.ro ? ' readonly' : '')}>`}</div>`;
+      })}</div>`
+    : html`<div class="leer">Bitte links einen Eintrag antippen.</div>`;
+}
+onInput('t-suche', el => { tabSuche = el.value; fuelleTab(); });
+on('t-row', async el => {
+  const r = await call('table.row', { id: tab.id, key: el.dataset.key });
+  tabKey = r.key;
+  for (const b of $$('#t-liste .li')) b.classList.toggle('on', b === el);
+  formTab(r.werte);
+});
+on('t-neu', () => { tabKey = null; for (const b of $$('#t-liste .li.on')) b.classList.remove('on'); formTab(null); const f = $('#t-form .inp:not([readonly])'); if (f) f.focus(); });
+on('t-save', async () => {
+  const werte = {};
+  for (const el of $$('#t-form [data-tf]')) werte[el.dataset.tf] = el.value;
+  let r = await call('table.save', { id: tab.id, key: tabKey, werte });
+  if (r.frage) { if (!await ask(r.frage)) return; r = await call('table.save', { id: tab.id, key: tabKey, werte, bestaetigt: true }); }
+  if (!r.data) return;
+  tab = r.data; tabKey = r.key;
+  fuelleTab();
+  formTab((await call('table.row', { id: tab.id, key: tabKey })).werte);
+  toast('Gespeichert.');
+  if (r.meldung) await info(r.meldung);
+});
+on('t-verify', async () => {
+  const f = await call('table.verify', { id: tab.id, key: tabKey });
+  const stand = await input('Prüfung dokumentieren', f.frage, { einzeilig: true });
+  if (!stand) return;
+  tab = (await call('table.verify', { id: tab.id, key: tabKey, stand })).data;
+  fuelleTab();
+  formTab((await call('table.row', { id: tab.id, key: tabKey })).werte);
+  toast('Prüfung dokumentiert.');
+});
+on('t-csv', async () => { const r = await call('table.csv', { id: tab.id }); if (r.data) { tab = r.data; fuelleTab(); } if (r.meldung) await info(r.meldung); });
+on('t-pin', async () => {
+  const f = await call('table.pin', { id: tab.id, key: tabKey });
+  const pin = await pickPin({ titel: 'PIN setzen', text: f.frage });
+  if (pin == null) return;
+  await info((await call('table.pin', { id: tab.id, key: tabKey, pin })).meldung);
+});
+on('t-kette', async () => info((await call('table.kette', { id: tab.id })).meldung));
+
+guard(boot);
+if (new URLSearchParams(location.search).get('selftest') === '1') import('./selftest.js');

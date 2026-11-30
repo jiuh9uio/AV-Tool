@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>AVTool.Ui</RootNamespace>
+    <AssemblyName>AVTool.Ui</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AVTool.Core\AVTool.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Oberflaeche (HTML/CSS/JS) als eingebettete Ressourcen: kein Webserver, keine Dateien neben der EXE. -->
+    <EmbeddedResource Include="wwwroot\**\*" LogicalName="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>
