@@ -80,6 +80,24 @@ public class UiApiTests : TestBase
     }
 
     [Fact]
+    public void Start_OhneAnmeldungNurWennEingeschaltet()
+    {
+        Security.SetSession("", "");
+        var r = Ok("app.start");
+        Assert.False(r.GetProperty("session").GetProperty("loggedIn").GetBoolean());
+        Assert.False(r.GetProperty("auto").GetBoolean());
+        Db.SetCfg("SYS_OHNE_ANMELDUNG", "1");
+        r = Ok("app.start");
+        Assert.True(r.GetProperty("auto").GetBoolean());
+        Assert.True(r.GetProperty("session").GetProperty("loggedIn").GetBoolean());
+        Assert.Equal("ADMIN", Security.UserRole);
+        Assert.False(Ok("settings.anmeldung").GetProperty("mitPin").GetBoolean());
+        Assert.True(Ok("settings.anmeldung", new { an = true }).GetProperty("mitPin").GetBoolean());
+        Security.SetSession("", "");
+        Assert.False(Ok("app.start").GetProperty("session").GetProperty("loggedIn").GetBoolean());
+    }
+
+    [Fact]
     public void Nachricht_DesFensterprogramms()
     {
         using var ok = JsonDocument.Parse(UiApi.HandleMessage("{\"id\":7,\"method\":\"app.boot\",\"args\":{}}")!);
@@ -395,7 +413,7 @@ public class UiApiTests : TestBase
     {
         var s = Ok("settings.get");
         var kacheln = s.GetProperty("gruppen").EnumerateArray().SelectMany(g => g.GetProperty("kacheln").EnumerateArray()).ToList();
-        Assert.Equal(22, kacheln.Count);
+        Assert.Equal(23, kacheln.Count);
         foreach (var k in kacheln.Where(k => k.GetProperty("typ").GetString() == "tabelle")) Ok("table.get", new { id = k.GetProperty("id").GetString() });
         Assert.Contains("nicht in der Datenbank", Ok("settings.smtp", new { }).GetProperty("frage").GetString());
         Ok("settings.smtp", new { pw = "geheim-123" });

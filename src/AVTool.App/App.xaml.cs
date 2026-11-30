@@ -66,6 +66,8 @@ public partial class App : Application
             if (neu) Setup.BeispieleEntfernen(true);    // Neuinstallation beginnt leer: keine Beispielwerte
             // Einmalig: mitgelieferte Beispielartikel entfernen (selbst angelegte und umbenannte bleiben, verwendete werden abgeschaltet)
             if (Db.Cfg("SYS_BEISPIELARTIKEL_ENTFERNT") != "1") { Setup.BeispielartikelEntfernen(); Db.SetCfg("SYS_BEISPIELARTIKEL_ENTFERNT", "1"); }
+            // Einzelplatz: einmalig auf Start ohne Anmeldung umstellen (unter Einstellungen > Anmeldung beim Start wieder einschaltbar)
+            if (Db.Cfg("SYS_ANMELDUNG_UMGESTELLT") != "1") { Db.SetCfg("SYS_OHNE_ANMELDUNG", "1"); Db.SetCfg("SYS_ANMELDUNG_UMGESTELLT", "1"); }
             try { LegalKb.SyncFromData(); } catch (Exception ex) { Audit.LogEvent("FEHLER", "Rechtsdatenbank", "", ex.Message); }
         }
         catch (Exception ex)
@@ -159,7 +161,12 @@ public sealed class WinHost : IUiHost
         ["Programmversion"] = Version,
         ["Datenordner"] = App.DataDir(),
     };
-    public string StartFresh() => UiApi.StartFreshDefault();
+    public string StartFresh()
+    {
+        var alt = UiApi.StartFreshDefault();
+        Db.SetCfg("SYS_OHNE_ANMELDUNG", "1"); Db.SetCfg("SYS_ANMELDUNG_UMGESTELLT", "1"); Db.SetCfg("SYS_BEISPIELARTIKEL_ENTFERNT", "1");
+        return alt;
+    }
     public IReadOnlyList<UiBefund> Befunde(bool schnell) => Leistung.Messen();
     public string ApplyFix(string fix) => Leistung.Anwenden(fix);
     public string Version => typeof(App).Assembly.GetName().Version?.ToString(3) ?? "";

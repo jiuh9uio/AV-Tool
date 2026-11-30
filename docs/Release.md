@@ -8,6 +8,11 @@ kein Excel, kein Browser, kein Server, kein .NET erforderlich.
 - Windows meldet beim ersten Start möglicherweise einen unbekannten Herausgeber (die EXE ist nicht signiert):
   „Weitere Informationen" > „Trotzdem ausführen".
 
+### Neu in 3.1.1
+- **Start ohne Anmeldung:** Das Programm öffnet direkt die Übersicht (Einzelplatz). Wer die Anmeldung mit Benutzer
+  und PIN wieder möchte: „Einstellungen > Anmeldung beim Start". Der Kundenmodus wird weiterhin nur mit der PIN
+  verlassen (Start-PIN 0000), damit Kunden keine internen Zahlen einblenden können.
+
 ### Neu in 3.1.0 – Speisen & Getränke
 - **Mitgelieferte Beispielartikel werden entfernt** (einmalig beim ersten Start; selbst angelegte oder umbenannte
   Artikel bleiben, in Vorgängen verwendete werden nur abgeschaltet).

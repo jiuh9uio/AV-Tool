@@ -65,7 +65,7 @@ public static partial class UiApi
 
     private static readonly object Gate = new();
     private static readonly Dictionary<string, Func<A, object?>> M = new(StringComparer.Ordinal);
-    private static readonly HashSet<string> OhneAnmeldung = new() { "app.boot", "auth.login", "app.quit" };
+    private static readonly HashSet<string> OhneAnmeldung = new() { "app.boot", "app.start", "auth.login", "app.quit" };
     /// <summary>Im Kundenmodus erreichbare Aufrufe (alles andere ist intern).</summary>
     private static readonly string[] KundenPraefixe = { "app.", "auth.", "vorgang.", "vertrag.", "abschluss.", "mail.prepare", "mail.send" };
     private static string _kundenVid = "";
@@ -247,6 +247,38 @@ public static partial class UiApi
     private static void RegApp()
     {
         M["app.boot"] = _ => Session();
+        // Programmstart: Im Einzelplatzbetrieb (SYS_OHNE_ANMELDUNG = 1) ohne Anmeldebildschirm direkt als Administrator.
+        M["app.start"] = _ =>
+        {
+            var meldungen = new List<string>();
+            bool einrichtung = false, auto = false;
+            if (Security.UserName.Length == 0 && Db.Cfg("SYS_OHNE_ANMELDUNG") == "1")
+            {
+                var u = Db.AllRows("tblBenutzer", "ID").FirstOrDefault(x => x.N("Aktiv") == 1 && x.S("Rolle") == "ADMIN");
+                if (u != null)
+                {
+                    Security.SetSession(u.S("Name"), "ADMIN", false);
+                    _kundenVid = "";
+                    auto = true;
+                    Audit.LogEvent("ANMELDUNG", "Benutzer", u.S("Name"), "ohne PIN (Einzelplatz)");
+                    try { Backup.AutoBackupIfDue(); } catch { /* Sicherung ist für den Start nicht kritisch */ }
+                    einrichtung = !Setup.Eingerichtet;
+                    if (!einrichtung) { var e = Erinnerungen(); if (e.Length > 0) meldungen.Add(e); }
+                }
+            }
+            var s = Session();
+            s["ohneAnmeldung"] = Db.Cfg("SYS_OHNE_ANMELDUNG") == "1";
+            return new { session = s, meldungen, einrichtung, auto };
+        };
+
+        M["settings.anmeldung"] = a =>
+        {
+            Security.Require("BENUTZER");
+            if (a.Has("an")) { Db.SetCfg("SYS_OHNE_ANMELDUNG", a.B("an") ? "0" : "1"); Audit.LogEvent("ANMELDUNG_EINSTELLUNG", "System", "", a.B("an") ? "mit PIN" : "ohne PIN"); }
+            bool mitPin = Db.Cfg("SYS_OHNE_ANMELDUNG") != "1";
+            return new { mitPin, text = mitPin ? "Beim Start wird nach Benutzer und PIN gefragt." : "Das Programm startet ohne Anmeldung direkt in der Übersicht." };
+        };
+
         M["app.quit"] = _ => { Host.Quit(); return true; };
 
         M["auth.login"] = a =>

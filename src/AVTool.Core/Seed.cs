@@ -87,6 +87,7 @@ public static class Seed
         new[] { "ANGEBOT_SONDEROEFFNUNG", "1", "Angebot", "Zuschlag ausserhalb der Oeffnungszeit (1/0)" },
         new[] { "ANGEBOT_NOSHOW", "1", "Angebot", "No-Show-Gebuehr (1/0)" },
         new[] { "ANGEBOT_KALKULATION", "1", "Angebot", "Interne Kalkulation mit Kosten und Deckungsbeitrag (1/0)" },
+        new[] { "SYS_OHNE_ANMELDUNG", "0", "System", "1 = Programm startet ohne Anmeldung (Einzelplatz)" },
         new[] { "SYS_EINGERICHTET", "1", "System", "0 = Einrichtung noch nicht abgeschlossen" },
         new[] { "SYS_LETZTES_BACKUP", "", "System", "Zeitpunkt der letzten Datensicherung" },
         new[] { "SYS_SCHEMA_VERSION", "1", "System", "Version des Datenmodells" },

@@ -46,10 +46,12 @@ function showLogin() {
 }
 
 async function boot() {
-  S.session = await call('app.boot');
+  const r = await call('app.start');
+  S.session = r.session;
   if (!S.session.loggedIn) { showLogin(); return; }
   if (S.session.kundenmodus) { showLogin(); return; }   // Sicherheitsnetz: nach einem Neuladen nie ungeprüft im Kundenmodus weiterarbeiten
-  await go('dashboard');
+  if (r.einrichtung) await go('einrichtung', { schritt: 0 }); else await go('dashboard');
+  await runMeldungen(r.meldungen);
 }
 
 on('nav', el => go(el.dataset.p));
@@ -246,6 +248,13 @@ on('s-kachel', async el => {
       break;
     }
     case 'backupExtern': { const r = await call('settings.backupExtern'); if (r.meldung) await info(r.meldung); break; }
+    case 'anmeldung': {
+      const r = await call('settings.anmeldung', {});
+      const frage = r.mitPin ? 'Derzeit fragt das Programm beim Start nach Benutzer und PIN.\n\nAnmeldung ausschalten? Das Programm startet dann direkt in der Übersicht.'
+                             : 'Derzeit startet das Programm ohne Anmeldung.\n\nAnmeldung mit Benutzer und PIN wieder einschalten?';
+      if (await ask(frage)) await info((await call('settings.anmeldung', { an: !r.mitPin })).text);
+      break;
+    }
     case 'loeschkonzept': {
       const r = await call('settings.loeschkonzept', {});
       if (r.frage) { if (await ask(r.frage)) await info((await call('settings.loeschkonzept', { ausfuehren: true })).meldung); }
