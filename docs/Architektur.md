@@ -7,7 +7,7 @@ Datenbank, keine laufenden Kosten. Alle Kernfunktionen arbeiten offline; nur der
 
 | Schicht | Technik |
 |---|---|
-| Oberfläche | WPF (.NET 8, C#): eigenes Design-System, Touch-/Stiftbedienung, Kalender, Tinten-Unterschrift (InkCanvas), Drag-and-drop |
+| Oberfläche | HTML/CSS/JavaScript ohne Framework (`src/AVTool.Ui/wwwroot`, als Ressourcen eingebettet), angezeigt im Programmfenster über WebView2 (Chromium-Engine von Windows). Die Darstellungslogik liegt in C# (`UiApi`); die Oberfläche spricht nur über Nachrichten innerhalb des Prozesses mit dem Kern – kein Webserver, kein localhost. Touch-Auswahlfelder, Unterschrift auf einer Zeichenfläche. |
 | Fachlogik | C#-Klassenbibliothek `AVTool.Core` (deterministische Regeln, keine KI) |
 | Datenhaltung | SQLite – eine lokale Datei `AVTool-Daten\avtool.db` (relationale Datenbank, im Programm enthalten) |
 | Dokumente | PDF-Erzeugung mit PDFsharp/MigraDoc 6.2.4 (MIT-Lizenz, eingebettete Schrift DejaVu Sans); Ablage in `AVTool-Daten\Vertragsmanagement\…` |

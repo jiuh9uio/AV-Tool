@@ -43,6 +43,14 @@ public class WebFenster : Window
         try { Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/app.ico")); } catch { /* ohne Symbol */ }
         Content = _web;
         Loaded += async (_, _) => await Starten();
+        // Die Oberfläche ist für 1280 Punkte Breite gestaltet; auf schmaleren Fenstern/Skalierungen wird sie passend verkleinert.
+        SizeChanged += (_, _) => Anpassen();
+        _web.CoreWebView2InitializationCompleted += (_, _) => Anpassen();
+    }
+
+    private void Anpassen()
+    {
+        try { if (_web.CoreWebView2 != null && _web.ActualWidth > 0) _web.ZoomFactor = Math.Clamp(_web.ActualWidth / 1280.0, 0.6, 1.0); } catch { /* Anzeige noch nicht bereit */ }
     }
 
     private async Task Starten()

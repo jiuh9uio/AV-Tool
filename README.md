@@ -1,6 +1,6 @@
 # Smart Contract & Agreement Management (AV-Tool)
 
-Native Windows-Desktopanwendung (C#, .NET 8, WPF) zur Verwaltung von Absprachen, Veranstaltungen, Angeboten und
+Windows-Desktopanwendung (C#, .NET 8; Oberfläche als HTML im eigenen Programmfenster über WebView2 – kein Browser, kein Webserver) zur Verwaltung von Absprachen, Veranstaltungen, Angeboten und
 Verträgen für Hotellerie und Gastronomie. **Eine eigenständige `AVTool.exe`** mit lokaler SQLite-Datenbank –
 kein Excel, kein Browser, kein Server, keine .NET-Installation, vollständig offline nutzbar. Für Touch und Stift
 ausgelegt (Dell Latitude 7212 Rugged).
@@ -43,7 +43,9 @@ Weitere Ansichten (Aufnahmen vom Windows-Build-Server): [Übersicht](docs/bilder
 
 ```
 src/AVTool.Core/   Fachlogik, Datenbank, PDF, E-Mail (plattformunabhängig, getestet)
-src/AVTool.App/    WPF-Oberfläche (Theme.xaml, Views, Dialogs)
+src/AVTool.Ui/     Bedienoberfläche (HTML/CSS/JS, eingebettet) und Schnittstelle UiApi
+src/AVTool.App/    Programmfenster für Windows (WebView2), Start, Selbsttest
+tools/DevBridge/   nur Entwicklung: Oberfläche in Chromium gegen den echten Rechenkern testen
 tests/AVTool.Tests xUnit-Tests
 ```
 

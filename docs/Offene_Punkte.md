@@ -4,9 +4,17 @@
 
 | Prüfung | Umfang |
 |---|---|
-| 96 automatisierte Tests der Fachlogik (`tests/AVTool.Tests`, xUnit) | Kernprozess, Kalkulation (7 Modelle), Richtlinien, Beratungsregeln, Preisempfehlungen, No-Show-Vorschlag, Vertragserzeugung B2C/B2B, 37 juristische Testfälle, Nachtrag/Versionierung, Sperre unterzeichneter Verträge auf Datenbankebene, Audit-Kette, Rollen, Löschkonzept, E-Mail-Warteschlange (simulierter Transport), CSV-Import, Datensicherung, PDF-Erzeugung |
+| 110 automatisierte Tests der Fachlogik (`tests/AVTool.Tests`, xUnit) | Kernprozess, Kalkulation (7 Modelle), Richtlinien, Beratungsregeln, Preisempfehlungen, No-Show-Vorschlag, Vertragserzeugung B2C/B2B, 37 juristische Testfälle, Nachtrag/Versionierung, Sperre unterzeichneter Verträge auf Datenbankebene, Audit-Kette, Rollen, Löschkonzept, E-Mail-Warteschlange (simulierter Transport), CSV-Import, Datensicherung, PDF-Erzeugung |
 | Kompilierung der WPF-Anwendung und Bau der eigenständigen EXE | unter Linux (Cross-Build) und auf dem Windows-Build-Server |
 | Selbsttest der fertigen EXE auf Windows (Build-Server) | Programmstart, alle Bildschirme, Kernprozess über die Oberfläche bis zur unterzeichneten PDF, Bildschirmfotos – Ergebnis siehe jeweiliger Actions-Lauf |
+
+## Oberfläche (ab 3.0.0)
+
+Die Oberfläche (HTML/CSS/JavaScript in `src/AVTool.Ui`) wird im Programmfenster über WebView2 angezeigt. Geprüft:
+14 Tests der Schnittstelle `UiApi`, ein vollständiger Durchlauf in Chromium (`tools/DevBridge/e2e.mjs`, nur
+Entwicklung) und der Selbsttest der fertigen EXE auf Windows im echten Programmfenster. Nicht übernommen aus der
+alten Oberfläche: Ziehen von Kacheln (nur Antippen), „Schnellmodus" und „Windows-Zeigereingabe" (WPF-spezifisch).
+Die Unterschrift wird als Bild und als Punktliste gespeichert (kein WPF-Tintenformat mehr).
 
 ## Was nicht getestet ist
 

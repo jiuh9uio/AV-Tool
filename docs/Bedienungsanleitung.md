@@ -204,10 +204,6 @@ Vertrag `[ANGABE FEHLT: …]` und die Prüfung meldet ROT.
 
 ## Wenn das Programm träge wirkt
 
-**Einstellungen > Leistungstest** misst auf dem Gerät: Arbeitsspeicher, Prozessorlast im Leerlauf,
-Grafikbeschleunigung, Bildaufbau einer Seite, Geschwindigkeit beim Speichern, Speicherort der Daten (Cloud-Ordner,
-USB-Stick und Netzlaufwerke bremsen stark), Energiesparmodus und Windows-Dienste, die die Oberfläche mitlesen.
-Jede Zeile hat eine Ampel und eine Erklärung; wo es eine Abhilfe gibt, steht daneben eine Schaltfläche
-(Daten auf das Gerät verschieben, Schnellmodus, Windows-Zeigereingabe). „Ergebnis kopieren" legt die Messwerte in
-die Zwischenablage. Schnellmodus und Zeigereingabe sind auf echter Hardware nicht erprobt – danach bitte Tastatur
-und Unterschrift testen und bei Problemen zurückschalten.
+**Einstellungen > Leistungstest** misst auf dem Gerät Arbeitsspeicher, Geschwindigkeit beim Speichern, Speicherort
+der Daten (Cloud-Ordner, USB-Stick und Netzlaufwerke bremsen) und den Energiesparmodus und bietet an, die Daten
+auf das Gerät zu verschieben.

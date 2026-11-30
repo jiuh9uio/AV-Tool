@@ -8,6 +8,19 @@ kein Excel, kein Browser, kein Server, kein .NET erforderlich.
 - Windows meldet beim ersten Start möglicherweise einen unbekannten Herausgeber (die EXE ist nicht signiert):
   „Weitere Informationen" > „Trotzdem ausführen".
 
+### Neu in 3.0.0 – neue Oberfläche
+- **Die Bedienoberfläche ist komplett neu gebaut** und wird jetzt über die in Windows eingebaute Chromium-Engine
+  (WebView2) gezeichnet – dieselbe Technik wie bei flüssig laufenden Web-/Electron-Programmen. Die bisherige
+  WPF-Oberfläche ist entfernt. Rechenkern, Datenbank, Verträge, PDF und Rechtsprüfung sind unverändert; vorhandene
+  Daten werden weiterverwendet.
+- Weiterhin ein eigenes Programmfenster: kein Browser, kein Webserver, kein localhost, offline nutzbar.
+- Gleicher Ablauf wie bisher (Einrichtung, Artikel, sieben Schritte im Vorgang, Auswahlfelder ohne Tastatur,
+  Kundenmodus, Unterschrift mit Finger oder Stift). Kacheln werden angetippt statt gezogen.
+- Voraussetzung: „Microsoft Edge WebView2 Runtime" – unter Windows 11 vorhanden, unter Windows 10 meist ebenfalls.
+- Messwerte vom Windows-Testrechner (Selbsttest im echten Programmfenster): Seitenwechsel 7–100 ms,
+  Arbeitsspeicher etwa 560 MB (Programm 180 MB + Anzeige 380 MB). Der Speicherbedarf ist damit höher als zuvor.
+- Auf einem Tablet mit Finger und Stift ist die neue Oberfläche noch nicht erprobt.
+
 ### Neu in 2.2.1
 - **Leistungstest** (Einstellungen): misst auf Ihrem Gerät in wenigen Sekunden Arbeitsspeicher, Prozessorlast im
   Leerlauf, Grafikbeschleunigung, Bildaufbau, Speichern, Speicherort der Daten, Energiesparmodus und Windows-Dienste,
