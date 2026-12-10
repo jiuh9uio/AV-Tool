@@ -13,6 +13,8 @@ public interface IUiHost
     string DataDir { get; }
     /// <summary>Datei mit dem zugeordneten Programm öffnen (PDF, Ordner).</summary>
     void OpenFile(string path);
+    /// <summary>Datei drucken (PDF): Druckdialog des Systems zeigen. Standard: wie <see cref="OpenFile"/> (dort lässt sich drucken).</summary>
+    void PrintFile(string path) => OpenFile(path);
     /// <summary>Ordnerauswahl; null = abgebrochen.</summary>
     string? PickFolder(string title);
     /// <summary>Dateiauswahl (filter im Windows-Format, z. B. "CSV (*.csv)|*.csv"); null = abgebrochen.</summary>
@@ -46,7 +48,9 @@ public class NullHost : IUiHost
     public string? FolderAnswer { get; set; }
     public string? FileAnswer { get; set; }
     public bool QuitCalled { get; private set; }
+    public List<string> Printed { get; } = new();
     public virtual void OpenFile(string path) => Opened.Add(path);
+    public virtual void PrintFile(string path) => Printed.Add(path);
     public virtual string? PickFolder(string title) => FolderAnswer;
     public virtual string? PickFile(string title, string filter) => FileAnswer;
     public virtual void Quit() => QuitCalled = true;

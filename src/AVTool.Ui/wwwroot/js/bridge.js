@@ -36,20 +36,23 @@ function roh(method, args) {
 function dateienAnbieten(liste) {
   const alt = document.getElementById('dl-angebot'); if (alt) alt.remove();
   const d = document.createElement('div');
-  d.id = 'dl-angebot';
-  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(12,21,40,.55);display:flex;align-items:center;justify-content:center';
+  d.id = 'dl-angebot'; d.className = 'modal-back';
+  d.style.zIndex = 9999;
   const k = document.createElement('div');
-  k.style.cssText = 'background:#fff;border-radius:18px;padding:26px 28px;width:520px;max-width:92vw;font:16px system-ui,sans-serif;color:#16233f';
-  const h = document.createElement('div'); h.textContent = 'Dokument bereit'; h.style.cssText = 'font-size:22px;font-weight:600;margin-bottom:14px';
-  k.appendChild(h);
+  k.className = 'modal'; k.style.width = '520px';
+  const h = document.createElement('div'); h.textContent = 'Dokument bereit'; h.className = 'modal-title';
+  const t = document.createElement('div'); t.className = 'hint'; t.style.marginBottom = '14px';
+  t.textContent = 'Antippen, um das Dokument zu öffnen. Zum Drucken danach »Teilen« bzw. »Drucken« des Geräts wählen.';
+  k.appendChild(h); k.appendChild(t);
   for (const f of liste) {
     const a = document.createElement('a');
-    a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = f.name + ' öffnen';
-    a.style.cssText = 'display:block;background:#0e7c6b;color:#fff;text-decoration:none;font-weight:600;text-align:center;padding:16px;border-radius:12px;margin-bottom:10px';
+    const pdf = /\.pdf$/i.test(f.name || f.url || '');
+    a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = f.name + (pdf ? ' öffnen und drucken' : ' öffnen');
+    a.className = 'btn primary big block'; a.style.cssText = 'text-decoration:none;margin-bottom:10px;white-space:normal;text-align:center;padding:12px 16px';
+    a.addEventListener('click', () => setTimeout(() => d.remove(), 300));
     k.appendChild(a);
   }
-  const z = document.createElement('button'); z.textContent = 'Schließen';
-  z.style.cssText = 'display:block;width:100%;background:#fff;border:1.5px solid #c9d1de;font:600 16px system-ui,sans-serif;padding:14px;border-radius:12px;color:#16233f';
+  const z = document.createElement('button'); z.textContent = 'Schließen'; z.className = 'btn block';
   z.addEventListener('click', () => d.remove());
   k.appendChild(z); d.appendChild(k); document.body.appendChild(d);
 }

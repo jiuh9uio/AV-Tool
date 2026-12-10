@@ -50,6 +50,9 @@ export function mainEl() {
   return m;
 }
 export function setNav(p) { mainEl(); for (const b of $$('.nav')) b.classList.toggle('on', b.dataset.p === p); }
+/** Merkt, ob die Seite gerade gewechselt hat – nur dann wird sie weich eingeblendet (nicht bei jedem Auffrischen). */
+let zuletzt = '';
+export function neuHier(name) { const n = zuletzt !== name; zuletzt = name; return n ? ' ein' : ''; }
 
 /** Volle Breite ohne Seitenleiste (Vorgang im Kundengespräch, Einrichtung). */
 export function fullEl() { return $('#app'); }

@@ -137,7 +137,7 @@ public static class Mail
         {
             var msg = Message(row);
             using var s = new SmtpClient { Timeout = 30000 };
-            s.Connect(host, port, port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls);
+            s.Connect(host, port, SocketOption(port));
             s.Authenticate(Db.Cfg("SMTP_BENUTZER"), pw);
             s.Send(msg);
             s.Disconnect(true);
@@ -147,6 +147,48 @@ public static class Mail
         {
             return $"SMTP: {e.Message} (Internetverbindung, Serverdaten und Passwort prüfen)";
         }
+    }
+
+    /// <summary>Verschlüsselung je Port: 465 = TLS von Beginn an (implizit); 587, 25 und alle anderen = STARTTLS (wird erzwungen,
+    /// unverschlüsselt wird nie gesendet).</summary>
+    public static SecureSocketOptions SocketOption(int port) => port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+
+    /// <summary>Ist ein Versandweg vollständig eingerichtet (SMTP: Server, Benutzer und Passwort; Outlook: Anbindung vorhanden)?</summary>
+    public static bool Eingerichtet() => Db.Cfg("MAIL_WEG").ToUpperInvariant() == "SMTP"
+        ? Db.Cfg("SMTP_HOST").Length > 0 && Db.Cfg("SMTP_BENUTZER").Length > 0 && HasSmtpPassword()
+        : OutlookSender != null;
+
+    /// <summary>Sendet eine Testnachricht über den eingerichteten Versandweg (derselbe Weg wie echte E-Mails). Rückgabe: Fehlertext ("" = Erfolg).</summary>
+    public static string SendTest(string an)
+    {
+        if (!Nz(an).Contains('@')) return "Bitte zuerst eine gültige E-Mail-Adresse eintragen.";
+        var row = new Row
+        {
+            ["An"] = an, ["Kopie"] = "", ["Anhang"] = "", ["VorgangID"] = "", ["Betreff"] = "Testnachricht aus dem Vertragsprogramm",
+            ["Text"] = "Diese Nachricht bestätigt, dass der E-Mail-Versand aus dem Programm funktioniert.\n\n" + Db.Cfg("FIRMA_NAME"),
+        };
+        string fehler;
+        try { fehler = (Transport ?? DefaultTransport)(row) ?? ""; }
+        catch (Exception e) { fehler = e.Message.Length > 0 ? e.Message : "Unbekannter Fehler"; }
+        Audit.LogEvent(fehler.Length == 0 ? "TESTMAIL_GESENDET" : "TESTMAIL_FEHLER", "System", an, fehler);
+        return fehler;
+    }
+
+    /// <summary>Übersetzt eine Fehlermeldung des Mailservers in einen verständlichen Hinweis (die Originalmeldung bleibt angehängt).</summary>
+    public static string Hinweis(string fehler)
+    {
+        string f = Nz(fehler).ToLowerInvariant();
+        string h;
+        if (f.Contains("535") || f.Contains("534") || f.Contains("authentic") || f.Contains("credentials") || f.Contains("password") || f.Contains("passwort"))
+            h = "Die Anmeldung am Postfach wurde abgelehnt. Bitte E-Mail-Adresse und Passwort prüfen. Bei vielen Anbietern muss außerdem der Zugriff durch andere Programme (POP3/IMAP/SMTP) im Postfach eingeschaltet sein; bei Anmeldung in zwei Schritten ist meist ein eigenes Anwendungspasswort nötig.";
+        else if (f.Contains("no such host") || f.Contains("name or service") || f.Contains("nodename") || f.Contains("timed out") || f.Contains("timeout") || f.Contains("unreachable") || f.Contains("refused") || f.Contains("network") || f.Contains("netzwerk") || f.Contains("connection"))
+            h = "Der Mailserver ist nicht erreichbar. Bitte die Internetverbindung prüfen; wenn sie besteht, Servername und Port kontrollieren.";
+        else if (f.Contains("ssl") || f.Contains("tls") || f.Contains("certificate") || f.Contains("handshake"))
+            h = "Die verschlüsselte Verbindung kam nicht zustande. Bitte den Port prüfen: 587 (STARTTLS) oder 465 (SSL/TLS).";
+        else if (f.Contains("outlook"))
+            h = "Outlook konnte die Nachricht nicht übernehmen. Bitte prüfen, ob Outlook auf diesem PC eingerichtet ist.";
+        else h = "Der Versand hat nicht geklappt.";
+        return h + "\n\nMeldung des Servers: " + Nz(fehler);
     }
 
     private static string SendOutlook(Row row)

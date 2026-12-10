@@ -278,6 +278,17 @@ public static partial class UiApi
             Open(c.N("Gesperrt") == 1 ? c.S("PdfPfad") : DocumentPdf.ExportPdf(cid, false));
             return true;
         };
+        // Drucken: nach dem Abschluss die unterzeichnete PDF, davor die Entwurfs-PDF (mit Entwurfsvermerk).
+        M["abschluss.drucken"] = a =>
+        {
+            var vid = a.S("vid");
+            var cid = a.I("cid") > 0 ? NeedVersion(vid, a.I("cid")) : Latest(vid);
+            var c = Contract.GetContract(cid);
+            var pfad = c.N("Gesperrt") == 1 && c.S("PdfPfad").Length > 0 ? c.S("PdfPfad") : DocumentPdf.ExportPdf(cid, false);
+            if (!File.Exists(pfad)) throw new AppError("Datei nicht gefunden: " + pfad);
+            Host.PrintFile(pfad);
+            return new { entwurf = c.N("Gesperrt") != 1 };
+        };
         M["abschluss.bestaetigen"] = a =>
         {
             var vid = a.S("vid");
@@ -349,6 +360,7 @@ public static partial class UiApi
             return new
             {
                 vorlage,
+                eingerichtet = Mail.Eingerichtet(),
                 an = Agreement.KundeOf(vid).S("Email"),
                 cc = Db.Cfg("MAIL_KOPIE_AN"),
                 betreff = Mail.RenderTemplate(vorlage, vid, cid, true),

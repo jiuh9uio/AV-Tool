@@ -29,7 +29,10 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
   list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', tag: '<path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
-  power: '<path d="M12 4v8M7 6.5a7 7 0 1 0 10 0"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  power: '<path d="M12 4v8M7 6.5a7 7 0 1 0 10 0"/>', info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.6v.2"/>',
+  print: '<path d="M7 9V4h10v5M7 17H5a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2"/><rect x="7" y="14" width="10" height="6" rx="1"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4 7l8 6 8-6"/>', doc: '<path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z"/><path d="M14 3.5V8h4M10 12h5M10 16h5"/>',
+  pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>', users: '<circle cx="9" cy="9" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 6.2a3 3 0 0 1 0 5.6M17.5 14.3a5 5 0 0 1 3 4.7"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
 export const icon = n => raw(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`);
 
@@ -79,14 +82,52 @@ document.addEventListener('input', ev => {
 });
 document.addEventListener('contextmenu', ev => { if (!ev.target.closest('.inp, .sel, .doc, .msg, .textdlg, .box')) ev.preventDefault(); });
 
+// ---------------------------------------------------------------- Bewegung (abschaltbar; folgt auch der Systemeinstellung)
+const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+export function ruhigGesetzt() { try { return localStorage.getItem('avtool-ruhig') === '1'; } catch { return false; } }
+export function setRuhig(an) { try { localStorage.setItem('avtool-ruhig', an ? '1' : '0'); } catch { /* privater Modus */ } document.documentElement.classList.toggle('ruhig', an); }
+document.documentElement.classList.toggle('ruhig', ruhigGesetzt());
+export const ruhig = () => mq.matches || document.documentElement.classList.contains('ruhig');
+// iOS/Safari: ohne Touch-Hörer greift :active nicht – Schaltflächen sollen beim Antippen sofort sichtbar reagieren.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
+/** Zahl in einem Element weich hochzählen (≤ 240 ms), z. B. die laufende Summe. text = neuer Text im deutschen Format. */
+export function zaehle(el, text) {
+  if (!el) return;
+  const alt = el.textContent;
+  if (alt === text) return;
+  const zahl = t => { const m = /-?[\d.]+,\d\d/.exec(t || ''); return m ? parseFloat(m[0].replace(/\./g, '').replace(',', '.')) : null; };
+  const a = zahl(alt), b = zahl(text);
+  if (a == null || b == null || ruhig()) { el.textContent = text; return; }
+  const muster = /-?[\d.]+,\d\d/, t0 = performance.now();
+  el._z = (el._z || 0) + 1; const lauf = el._z;
+  const schritt = jetzt => {
+    if (el._z !== lauf || !document.body.contains(el)) return;
+    const p = Math.min(1, (jetzt - t0) / 240), e = 1 - (1 - p) * (1 - p);
+    el.textContent = p >= 1 ? text : text.replace(muster, fmtNum(a + (b - a) * e));
+    if (p < 1) requestAnimationFrame(schritt);
+  };
+  requestAnimationFrame(schritt);
+}
+
+const BILDER = {
+  kalender: '<rect x="14" y="20" width="68" height="60" rx="10" fill="#fff" stroke="#CBD5E1" stroke-width="2.5"/><path d="M14 38h68" stroke="#CBD5E1" stroke-width="2.5"/><rect x="14" y="20" width="68" height="18" rx="9" fill="#E3F4F0"/><path d="M32 14v12M64 14v12" stroke="#0E7C6B" stroke-width="4" stroke-linecap="round"/><circle cx="34" cy="52" r="4" fill="#CBD5E1"/><circle cx="48" cy="52" r="4" fill="#CBD5E1"/><circle cx="62" cy="52" r="4" fill="#C9A227"/><circle cx="34" cy="66" r="4" fill="#CBD5E1"/><circle cx="48" cy="66" r="4" fill="#CBD5E1"/>',
+  liste: '<rect x="20" y="12" width="56" height="72" rx="9" fill="#fff" stroke="#CBD5E1" stroke-width="2.5"/><path d="M32 32h32M32 46h32M32 60h20" stroke="#CBD5E1" stroke-width="4" stroke-linecap="round"/><circle cx="70" cy="70" r="15" fill="#0E7C6B"/><path d="M70 63v14M63 70h14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>',
+  teller: '<circle cx="48" cy="50" r="32" fill="#fff" stroke="#CBD5E1" stroke-width="2.5"/><circle cx="48" cy="50" r="19" fill="#E3F4F0"/><path d="M8 26v20M3 26v10a5 5 0 0 0 10 0V26M8 46v30" stroke="#C9A227" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M90 26c-5 4-6 14-3 22l3 2v26" stroke="#C9A227" stroke-width="3" stroke-linecap="round" fill="none"/>',
+  haken: '<circle cx="48" cy="48" r="34" fill="#E3F4F0"/><circle cx="48" cy="48" r="24" fill="#0E7C6B"/><path d="M37 49l8 8 15-17" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>',
+};
+/** Leerer Zustand: kleine Zeichnung, ein Satz, höchstens eine klare nächste Aktion. aktion = raw-HTML einer Schaltfläche. */
+export const leer = (bild, text, aktion = '') => html`<div class="leerbild"><svg viewBox="0 0 96 96" aria-hidden="true">${raw(BILDER[bild] || BILDER.liste)}</svg><div>${text}</div>${aktion}</div>`;
+
 let toastT = 0;
-export function toast(text) {
+/** Kurze Rückmeldung unten: art = ok | info | fehler. */
+export function toast(text, art = 'ok') {
   const t = $('#toast');
-  t.textContent = text; t.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2000);
+  t.className = 'on ' + art;
+  t.innerHTML = html`${icon(art === 'ok' ? 'check' : art === 'fehler' ? 'x' : 'info')}<span>${text}</span>`;
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200);
 }
-export function toastAus() { $('#toast').classList.remove('on');
-}
+export function toastAus() { $('#toast').classList.remove('on'); }
 
 // ---------------------------------------------------------------- Dialoge
 /** Öffnet einen Dialog. Schaltflächen mit data-close="wert" schließen ihn; setup(el, close) für eigene Logik. */

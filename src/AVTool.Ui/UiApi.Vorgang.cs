@@ -59,6 +59,7 @@ public static partial class UiApi
         return new
         {
             vid,
+            firma = Db.Cfg("FIRMA_NAME"),
             art = v.S("Veranstaltungsart"),
             datum = Util.FmtDate(v["Datum"]),
             kunde = Agreement.KundenName(k),
@@ -639,6 +640,15 @@ public static partial class UiApi
             var pfad = a.S("pfad");
             if (!Paths.ListFiles(vid).Contains(pfad)) throw new AppError("Datei nicht gefunden: " + pfad);
             Open(pfad);
+            return true;
+        };
+        M["akte.drucken"] = a =>
+        {
+            var vid = a.S("vid");
+            Security.Require("INTERN_SEHEN");
+            var pfad = a.S("pfad");
+            if (!Paths.ListFiles(vid).Contains(pfad) || !File.Exists(pfad)) throw new AppError("Datei nicht gefunden: " + pfad);
+            Host.PrintFile(pfad);
             return true;
         };
         M["akte.zahlung"] = a =>

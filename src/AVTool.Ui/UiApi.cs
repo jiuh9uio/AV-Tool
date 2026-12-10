@@ -89,6 +89,7 @@ public static partial class UiApi
     static UiApi()
     {
         RegApp();
+        RegMail();
         RegVorgang();
         RegVertrag();
         RegStamm();
@@ -332,9 +333,37 @@ public static partial class UiApi
                 var l = Agreement.KpiList(code);
                 kpis.Add(new { code, titel, wert = l.Count.ToString(), kritisch = kritisch && l.Count > 0, n = l.Count, liste = l.Take(300).Select(e => new { vid = e.Vid, text = e.Text }).ToList() });
             }
+            var de = new System.Globalization.CultureInfo("de-DE");
+            var kunden = Db.AllRows("tblKunden").ToDictionary(k => k.I("ID"));
+            var naechste = Db.AllRows("tblVorgaenge")
+                .Where(v => v.D("Datum") >= DateTime.Today && !v.S("Status").StartsWith("Storn", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(v => v.D("Datum")).ThenBy(v => v.S("Beginn")).Take(12).Select(v =>
+                {
+                    var d = v.D("Datum")!.Value;
+                    var tage = (int)(d - DateTime.Today).TotalDays;
+                    return new
+                    {
+                        vid = v.S("ID"), tag = d.Day.ToString("00"), monat = d.ToString("MMM", de).TrimEnd('.'), wochentag = d.ToString("dddd", de),
+                        titel = v.S("Veranstaltungsart"), kunde = Agreement.KundenName(kunden.TryGetValue(v.I("KundeID"), out var k) ? k : new Row()),
+                        zeit = v.S("Beginn").Length > 0 ? v.S("Beginn") + " Uhr" : "", personen = v.I("Personen") > 0 ? v.I("Personen") + " Personen" : "",
+                        status = v.S("Status"), bald = tage <= 7,
+                        @in = tage == 0 ? "heute" : tage == 1 ? "morgen" : $"in {tage} Tagen",
+                    };
+                }).ToList();
+            var wichtig = new List<object>();
+            foreach (var (code, text) in new[] { ("UNTERSCHRIFT_OFFEN", "Vertrag wartet auf die Unterschrift|Verträge warten auf die Unterschrift"), ("ANZAHLUNG_OFFEN", "Anzahlung ist offen|Anzahlungen sind offen"),
+                         ("ANGEBOT_LAEUFT_AB", "Angebot läuft bald ab oder ist abgelaufen|Angebote laufen bald ab oder sind abgelaufen"), ("UNBESTAETIGT", "Veranstaltung ist noch nicht bestätigt|Veranstaltungen sind noch nicht bestätigt"),
+                         ("RISIKO", "Vertrags- oder Stornorisiko|Vertrags- oder Stornorisiken") })
+            {
+                var n = Agreement.KpiList(code).Count;
+                if (n > 0) wichtig.Add(new { code, n, text = text.Split('|')[n == 1 ? 0 : 1] });
+            }
+            var stunde = DateTime.Now.Hour;
             return new
             {
-                datum = DateTime.Today.ToString("dddd, d. MMMM yyyy", new System.Globalization.CultureInfo("de-DE")),
+                datum = DateTime.Today.ToString("dddd, d. MMMM yyyy", de),
+                gruss = stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Guten Tag" : "Guten Abend",
+                naechste, wichtig,
                 kpis,
                 queue = Mail.QueueCount(),
                 offen = Security.Can("RICHTLINIEN") ? Setup.Offen() : new List<string>(),
