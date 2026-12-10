@@ -1,10 +1,12 @@
 // Start, Anmeldung, Rahmen mit Navigation, Übersicht, Vorgangsliste, Artikel & Preise, Einstellungen, Stammdatentabellen.
 import { call } from './bridge.js';
-import { $, $$, html, raw, icon, on, onInput, guard, modal, info, warn, ask, input, toast, pickPin, pinKeys, pinLogik, pickOption, fmtEuro, round2 } from './ui.js';
-import { S, go, route, mainEl, fullEl, setNav, runMeldungen } from './core.js';
+import { $, $$, html, raw, icon, on, onInput, guard, modal, info, warn, ask, input, toast, pickPin, pinKeys, pinLogik, pickOption, fmtEuro, round2, leer, ruhigGesetzt, setRuhig } from './ui.js';
+import { mailEinrichten } from './mail.js';
+import { S, go, route, mainEl, fullEl, setNav, runMeldungen, neuHier } from './core.js';
 import { field, collect, setNum } from './form.js';
 import './vorgang.js';
 import './setup.js';
+import './listen.js';
 
 // ================================================================ Anmeldung
 function showLogin() {
@@ -59,28 +61,53 @@ on('quit', async () => { await call('app.quit'); });
 on('logout', async () => { S.session = await call('auth.logout'); showLogin(); });
 
 // ================================================================ Übersicht
-let dash = null, dashKpi = 'OFFENE_ABSPRACHEN';
+let dash = null;
+const neuBtn = raw('<button class="btn primary" data-a="neu">Neue Absprache anlegen</button>');
 route('dashboard', async () => {
   dash = await call('dashboard.get');
   setNav('dashboard');
-  mainEl().innerHTML = html`<div class="page">
-    <div class="page-head"><div><div class="eyebrow">${dash.datum}</div><h1>Übersicht</h1></div>
-      <div class="btns"><button class="btn" data-a="d-queue">Versandwarteschlange (${dash.queue})</button><button class="btn" data-a="d-backup">Datensicherung</button><button class="btn" data-a="nav" data-p="dashboard">Aktualisieren</button></div></div>
+  const zeigen = ['OFFENE_ABSPRACHEN', 'ANSTEHEND', 'ANZAHLUNG_OFFEN', 'UMSATZ'].map(c => dash.kpis.find(k => k.code === c)).filter(Boolean);
+  const warn = dash.kpis.filter(k => k.kritisch && !dash.wichtig.some(w => w.code === k.code));
+  mainEl().innerHTML = html`<div class="page${neuHier('dashboard')}">
+    <div class="page-head"><div><div class="eyebrow">${dash.datum}</div><h1>${dash.gruss}${S.session.user && S.session.user !== 'Administrator' ? ', ' + S.session.user : ''}</h1></div>
+      <div class="btns"><button class="btn" data-a="d-queue">${icon('mail')} Versand (${dash.queue})</button><button class="btn" data-a="d-backup">Datensicherung</button><button class="btn" data-a="d-alle">Alle Kennzahlen</button></div></div>
     ${dash.offen.length ? html`<div class="banner"><span class="grow">Noch einrichten: ${dash.offen.join(', ')}</span><button class="btn" data-a="s-einrichtung" data-schritt="0" style="min-height:44px">Einrichtung öffnen</button></div>` : ''}
-    <div class="kpis">${dash.kpis.map(k => html`<button class="kpi${k.kritisch ? ' krit' : ''}${k.code === 'UMSATZ' ? ' geld' : ''}" data-a="d-kpi" data-code="${k.code}"><b>${k.wert}</b><span>${k.titel}</span></button>`)}</div>
-    <div class="card grow col" style="padding:14px 16px"><h2 id="d-titel"></h2><div class="scroll grow list" id="d-liste"></div></div>
-  </div>`;
-  zeigeKpi();
+    <div class="kpis vier">${zeigen.map(k => html`<button class="kpi${k.code === 'UMSATZ' ? ' geld' : ''}" data-a="d-kpi" data-code="${k.code}"><b>${k.wert}</b><span>${k.titel}</span></button>`)}</div>
+    <div class="split grow" style="grid-template-columns:minmax(0,7fr) minmax(0,5fr)">
+      <section class="card col" style="padding:14px 16px"><h2>Nächste Veranstaltungen</h2>
+        <div class="scroll grow" id="d-naechste">${dash.naechste.length ? dash.naechste.map(e => html`<button class="termin" data-a="v-open" data-vid="${e.vid}">
+            <span class="blatt${e.bald ? ' bald' : ''}"><b>${e.tag}</b><i>${e.monat}</i></span>
+            <span class="grow" style="min-width:0"><span class="t1 cut">${e.titel}${e.kunde ? ' · ' + e.kunde : ''}</span><span class="t2 cut">${[e.wochentag, e.zeit, e.personen, e.status].filter(Boolean).join(' · ')}</span></span>
+            <span class="chip ${e.bald ? 'gold' : 'pri'}">${e.in}</span>${icon('right')}</button>`)
+          : leer('kalender', 'Es stehen noch keine Veranstaltungen an. Mit einer neuen Absprache geht es los.', neuBtn)}</div></section>
+      <section class="card col" style="padding:14px 16px"><h2>Heute wichtig</h2>
+        <div class="scroll grow list">${dash.wichtig.length || warn.length || dash.queue > 0 ? html`
+            ${dash.wichtig.map(w => html`<button class="li" data-a="d-kpi" data-code="${w.code}"><span class="zahl">${w.n}</span><span class="grow">${w.text}</span>${icon('right')}</button>`)}
+            ${warn.map(k => html`<button class="li" data-a="d-kpi" data-code="${k.code}"><span class="zahl rot">${k.n}</span><span class="grow">${k.titel}</span>${icon('right')}</button>`)}
+            ${dash.queue > 0 ? html`<button class="li" data-a="d-queue"><span class="zahl">${dash.queue}</span><span class="grow">E-Mail(s) warten auf den Versand</span>${icon('right')}</button>` : ''}`
+          : leer('haken', 'Alles erledigt – im Moment wartet nichts auf Sie.')}</div></section>
+    </div></div>`;
 });
-function zeigeKpi() {
-  const k = dash.kpis.find(x => x.code === dashKpi) || dash.kpis[0];
-  for (const b of $$('.kpi')) b.classList.toggle('on', b.dataset.code === k.code);
-  $('#d-titel').textContent = `${k.titel} (${k.liste.length})`;
-  $('#d-liste').innerHTML = k.liste.length
-    ? html`${k.liste.map(e => html`<button class="li" data-a="v-open" data-vid="${e.vid}"><span class="grow cut">${e.text}</span>${icon('right')}</button>`)}`
-    : html`<div class="leer">Keine Vorgänge zu dieser Kennzahl. Tippen Sie oben eine andere Kennzahl an oder legen Sie links eine neue Absprache an.</div>`;
+/** Vorgänge hinter einer Kennzahl als Liste zum Antippen. */
+async function kpiListe(code) {
+  const k = dash.kpis.find(x => x.code === code);
+  if (!k) return;
+  const w = await modal({
+    title: `${k.titel} (${k.liste.length})`, width: 820,
+    body: k.liste.length ? html`<div class="list">${k.liste.map(e => html`<button class="li" data-close="v:${e.vid}"><span class="grow cut">${e.text}</span>${icon('right')}</button>`)}</div>` : leer('haken', 'Dazu gibt es im Moment keine Vorgänge.'),
+    foot: html`<button class="btn" data-close="">Schließen</button>`,
+  });
+  if (w && w.startsWith('v:')) await go('vorgang', { vid: w.slice(2) });
 }
-on('d-kpi', el => { dashKpi = el.dataset.code; zeigeKpi(); });
+on('d-kpi', el => kpiListe(el.dataset.code));
+on('d-alle', async () => {
+  const w = await modal({
+    title: 'Alle Kennzahlen', width: 980,
+    body: html`<div class="kpis">${dash.kpis.map(k => html`<button class="kpi${k.kritisch ? ' krit' : ''}${k.code === 'UMSATZ' ? ' geld' : ''}" data-close="${k.code}"><b>${k.wert}</b><span>${k.titel}</span></button>`)}</div>`,
+    foot: html`<button class="btn" data-close="">Schließen</button>`,
+  });
+  if (w) await kpiListe(w);
+});
 on('d-backup', async () => { const r = await call('dashboard.backup'); await info(r.meldung); });
 on('d-queue', async () => {
   const r = await call('mail.queue', {});
@@ -94,7 +121,7 @@ let vliste = [];
 route('vorgaenge', async () => {
   vliste = (await call('vorgaenge.list')).rows;
   setNav('vorgaenge');
-  mainEl().innerHTML = html`<div class="page">
+  mainEl().innerHTML = html`<div class="page${neuHier('vorgaenge')}">
     <div class="page-head"><h1>Vorgänge</h1><div class="btns"><button class="btn primary" data-a="neu">${icon('plus')} Neue Absprache</button></div></div>
     <div class="card grow col" style="padding:14px 16px">
       <div class="field" style="margin-bottom:8px"><label>Suche nach Nummer, Kunde, Art oder Status</label><input class="inp" data-i="vl-suche" id="vl-suche" autocomplete="off" spellcheck="false"></div>
@@ -108,7 +135,7 @@ function fuelleVorgaenge(s) {
   $('#vl-liste').innerHTML = rows.length ? html`${rows.slice(0, 400).map(v => html`<button class="li" data-a="v-open" data-vid="${v.vid}">
       <b style="width:128px;flex:none">${v.vid}</b><span style="width:96px;flex:none">${v.datum}</span><span class="cut" style="width:190px;flex:none">${v.art}</span>
       <span class="grow cut">${v.kunde}</span><span class="chip">${v.status}</span><span style="width:78px;flex:none;text-align:right" class="hint">${v.pers}</span>${icon('right')}</button>`)}`
-    : html`<div class="leer">${vliste.length ? 'Kein Vorgang passt zur Suche.' : 'Noch keine Vorgänge. Tippen Sie auf »Neue Absprache«.'}</div>`;
+    : vliste.length ? leer('liste', 'Kein Vorgang passt zur Suche.') : leer('liste', 'Noch keine Vorgänge. Legen Sie die erste Absprache an.', neuBtn);
 }
 onInput('vl-suche', el => fuelleVorgaenge(el.value));
 on('v-open', el => go('vorgang', { vid: el.dataset.vid }));
@@ -141,7 +168,7 @@ route('artikel', async a => {
   setNav('artikel');
   const bereich = b => html`<button class="kat row${b.tag === d.kat ? ' on' : ''}" data-a="a-kat" data-kat="${b.tag}"><span class="grow cut">${b.text}</span><span class="hint">${b.n}</span></button>`;
   const oben = d.bereiche.filter(b => b.oben);
-  mainEl().innerHTML = html`<div class="page">
+  mainEl().innerHTML = html`<div class="page${neuHier('artikel')}">
     <div class="page-head"><div><h1>Artikel &amp; Preise</h1><div class="hint">Links den Bereich antippen. Einen Eintrag antippen, um ihn zu ändern – oder rechts »${d.neu}«.</div></div>
       <div class="btns"><button class="btn primary big" data-a="a-edit" data-id="0">${icon('plus')} ${d.neu}</button></div></div>
     <div class="split grow" style="grid-template-columns:250px minmax(0,1fr)">
@@ -151,7 +178,7 @@ route('artikel', async a => {
       <div class="card col" style="padding:14px 16px"><h2>${d.titel}</h2><div class="scroll grow list" id="a-liste">${d.items.length ? d.items.map(i => html`<button class="li" data-a="a-edit" data-id="${i.id}" style="${i.aktiv ? '' : 'opacity:.55'}">
           <span class="grow" style="min-width:0"><div class="t1">${i.name}</div><div class="t2">${i.unter}</div></span>
           <span style="text-align:right;flex:none"><div style="font-weight:600;font-size:17px;color:var(--primary)">${i.brutto}</div><div class="hint" style="font-size:12.5px">${i.netto}</div></span>
-          <span class="hint" style="width:86px;flex:none">${i.einheit}</span>${icon('right')}</button>`) : html`<div class="leer">${d.leer}</div>`}</div></div>
+          <span class="hint" style="width:86px;flex:none">${i.einheit}</span>${icon('right')}</button>`) : leer('liste', d.leer, html`<button class="btn primary" data-a="a-edit" data-id="0">${d.neu}</button>`)}</div></div>
     </div></div>`;
 });
 on('a-kat', el => go('artikel', { kat: el.dataset.kat }));
@@ -228,7 +255,7 @@ let settings = null;
 route('einstellungen', async () => {
   settings = await call('settings.get');
   setNav('einstellungen');
-  mainEl().innerHTML = html`<div class="page">
+  mainEl().innerHTML = html`<div class="page${neuHier('einstellungen')}">
     <div class="page-head"><h1>Einstellungen</h1><div class="btns"><span class="hint cut" style="max-width:520px">${settings.fuss}</span></div></div>
     <div class="scroll grow" style="padding:2px 6px 2px 2px">${settings.gruppen.map(g => html`<h2>${g.titel}</h2><div class="hint" style="margin:0 0 10px">${g.hinweis}</div>
       <div class="kacheln">${g.kacheln.map(k => html`<button class="kachel" data-a="s-kachel" data-id="${k.id}"><b>${k.titel}</b><span>${k.text}</span></button>`)}</div>`)}</div>
@@ -241,6 +268,17 @@ on('s-kachel', async el => {
     case 'einrichtung': await go('einrichtung', { schritt: k.arg, zurueck: 'einstellungen' }); break;
     case 'reset': await go('reset'); break;
     case 'diagnose': await diagnose(false); break;
+    case 'mail': await mailEinrichten(); break;
+    case 'darstellung': {
+      const w = await modal({
+        title: 'Darstellung', width: 560,
+        body: html`<div class="hint" style="font-size:15px;margin-bottom:12px">Sanfte Übergänge und kleine Bewegungen machen die Bedienung angenehmer. Wer es lieber ruhig mag oder ein langsames Gerät hat, schaltet sie hier aus. Die Einstellung gilt für dieses Gerät.</div>
+          <div class="choice gross"><button data-close="an" class="${ruhigGesetzt() ? '' : 'on'}">Mit Bewegung</button><button data-close="aus" class="${ruhigGesetzt() ? 'on' : ''}">Ruhig (ohne Bewegung)</button></div>`,
+        foot: html`<button class="btn" data-close="">Schließen</button>`,
+      });
+      if (w) { setRuhig(w === 'aus'); toast(w === 'aus' ? 'Bewegungen sind ausgeschaltet.' : 'Bewegungen sind eingeschaltet.'); }
+      break;
+    }
     case 'smtp': {
       const f = await call('settings.smtp', {});
       const pw = await input('SMTP-Passwort', f.frage, { passwort: true });

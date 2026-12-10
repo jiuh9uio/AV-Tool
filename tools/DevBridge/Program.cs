@@ -31,6 +31,8 @@ var host = new DevHost { DataDir = Path.GetDirectoryName(Path.GetFullPath(dbPfad
 host.FolderAnswer = Path.Combine(host.DataDir, "extern");
 Directory.CreateDirectory(host.FolderAnswer);
 UiApi.Host = host;
+// E-Mails werden in der Entwicklung NICHT wirklich gesendet: simulierter Versand; Empfänger mit »fehler« im Namen liefern einen Anmeldefehler.
+Mail.Transport = row => { Console.WriteLine("Mail (simuliert): " + row.S("An") + " | " + row.S("Betreff")); return row.S("An").Contains("fehler") ? "535: Authentication credentials invalid" : ""; };
 if (args.Contains("--lan"))
 {   // Den echten Netzwerkzugriff (wie im Programm) zusätzlich starten, um ihn im Browser zu prüfen
     var lan = new AVTool.Lan.LanHost(host);
@@ -66,7 +68,7 @@ while (true)
         }
         else if (pfad == "/dev/state")
         {
-            body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { opened = host.Opened, quit = host.QuitCalled, dataDir = host.DataDir, db = Db.Path }));
+            body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { opened = host.Opened, printed = host.Printed, quit = host.QuitCalled, dataDir = host.DataDir, db = Db.Path }));
             typ = "application/json; charset=utf-8";
         }
         else if (pfad == "/dev/quit") { ctx.Response.Close(); break; }
@@ -98,4 +100,5 @@ Db.CloseDb();
 sealed class DevHost : NullHost
 {
     public override void OpenFile(string path) { base.OpenFile(path); Console.WriteLine("OpenFile: " + path); }
+    public override void PrintFile(string path) { base.PrintFile(path); Console.WriteLine("PrintFile: " + path); }
 }

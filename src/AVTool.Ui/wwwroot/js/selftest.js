@@ -206,8 +206,10 @@ window.avtoolSelftest = async function (pinCode = '0000') {
       }
       await tap('[data-a="u-final"]');
       await tap('[data-close="ja"]', top);
-      await waitFor('.modal-back .msg');
-      await tap('[data-close=""]', top);
+      await waitFor('.modal.feier');
+      await shot('10a_vertrag_abgeschlossen');
+      // Drucken wird im Selbsttest bewusst nicht ausgelöst (das Fensterprogramm würde einen Druckdialog zeigen).
+      await tap('.modal.feier [data-close=""]');
       if (document.querySelectorAll('.ustep.ok').length !== 3) throw new Error('Vertrag wurde nicht abgeschlossen');
       await shot('10_abschluss');
     });

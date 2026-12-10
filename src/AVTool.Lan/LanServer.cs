@@ -91,7 +91,9 @@ public sealed class LanServer : IAsyncDisposable
             res.Redirect("/");
             return;
         }
-        if (!CodeOk(req.Cookies["avk"]))
+        // Das Symbol für »Zum Home-Bildschirm« ruft iOS teils ohne Cookie ab; es enthält nichts Vertrauliches.
+        bool symbol = HttpMethods.IsGet(req.Method) && pfad == "/img/icon-180.png";
+        if (!symbol && !CodeOk(req.Cookies["avk"]))
         {
             res.StatusCode = 403;
             if (pfad == "/api") { res.ContentType = "application/json; charset=utf-8"; await res.WriteAsync("{\"ok\":false,\"kind\":\"auth\",\"error\":\"Kein Zugang mehr. Bitte den QR-Code im Programm neu scannen.\"}"); }
@@ -201,6 +203,7 @@ public sealed class LanHost : IUiHost
 
     public string DataDir => _innen.DataDir;
     public void OpenFile(string path) { if (IstFern) LanServer.Fern!.Add(path); else _innen.OpenFile(path); }
+    public void PrintFile(string path) { if (IstFern) LanServer.Fern!.Add(path); else _innen.PrintFile(path); }
     public string? PickFolder(string title) => IstFern ? throw new AppError(NurHier) : _innen.PickFolder(title);
     public string? PickFile(string title, string filter) => IstFern ? throw new AppError(NurHier) : _innen.PickFile(title, filter);
     public void Quit() { if (IstFern) throw new AppError("Beendet wird das Programm an dem Gerät, auf dem es läuft. Dieses Browserfenster können Sie einfach schließen."); _innen.Quit(); }

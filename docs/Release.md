@@ -8,6 +8,21 @@ kein Excel, kein Browser, kein Server, kein .NET erforderlich.
 - Windows meldet beim ersten Start möglicherweise einen unbekannten Herausgeber (die EXE ist nicht signiert):
   „Weitere Informationen" > „Trotzdem ausführen".
 
+### Neu in 3.3.0 – GMX, Drucken, Verträge und E-Mails je Vorgang, schönere Oberfläche
+- **E-Mail einrichten** (Einstellungen): Anbieter antippen – GMX, WEB.DE, Gmail, Outlook.com, anderer Anbieter oder
+  „Outlook auf diesem PC". Für GMX genügen Adresse und Passwort (Server mail.gmx.net, Port 587). Das Passwort liegt
+  nur in der Windows-Anmeldeinformationsverwaltung. „Testmail senden" zeigt das echte Ergebnis. Die hinterlegten
+  Servereinstellungen sind die üblichen der Anbieter und hier nicht gegen echte Postfächer erprobt.
+  Laut GMX muss im Postfach der Zugriff durch andere Programme eingeschaltet sein (Einstellungen › POP3/IMAP Abruf);
+  bei Anmeldung in zwei Schritten ist ein anwendungsspezifisches Passwort nötig – bitte dort prüfen.
+- **Drucken:** Knopf im letzten Schritt, in der Akte und in der Vertragsliste. Am Windows-Gerät öffnet sich die PDF
+  mit dem Druckdialog; auf dem iPad wird sie zum Öffnen und Drucken angeboten.
+- **Neue Bereiche „Verträge" und „E-Mails":** jeweils nach Vorgang gruppiert, mit Status, Suche und den passenden
+  Aktionen (PDF, Drucken, E-Mail, erneut senden, zum Vorgang).
+- **Oberfläche:** weiche Übergänge, Schrittleiste mit Häkchen, mitzählende Summen, freundlichere Übersicht mit den
+  nächsten Veranstaltungen, Abschlusskarte „Vertrag abgeschlossen", glattere Unterschrift. Unter
+  „Einstellungen > Darstellung" lassen sich die Bewegungen abschalten.
+
 ### Neu in 3.2.0 – Zugriff vom iPad oder Handy
 - **Einstellungen > Zugriff vom iPad oder Handy:** einschalten, QR-Code mit dem iPad scannen, Link antippen – das
   Programm öffnet sich dort im Browser mit denselben Daten. Standardmäßig ausgeschaltet.

@@ -90,6 +90,7 @@ public static partial class UiApi
     {
         RegApp();
         RegMail();
+        RegListen();
         RegVorgang();
         RegVertrag();
         RegStamm();

@@ -413,7 +413,7 @@ public class UiApiTests : TestBase
     {
         var s = Ok("settings.get");
         var kacheln = s.GetProperty("gruppen").EnumerateArray().SelectMany(g => g.GetProperty("kacheln").EnumerateArray()).ToList();
-        Assert.Equal(24, kacheln.Count);
+        Assert.Equal(25, kacheln.Count);
         foreach (var k in kacheln.Where(k => k.GetProperty("typ").GetString() == "tabelle")) Ok("table.get", new { id = k.GetProperty("id").GetString() });
         Assert.Contains("nicht in der Datenbank", Ok("settings.smtp", new { }).GetProperty("frage").GetString());
         Ok("settings.smtp", new { pw = "geheim-123" });

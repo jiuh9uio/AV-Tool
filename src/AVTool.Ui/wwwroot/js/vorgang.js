@@ -1,7 +1,8 @@
 // Vorgang als Konfigurator: Kunde → Veranstaltung → Gäste → Leistungen → Konditionen → Vertrag → Unterschrift.
 // Intern zusätzlich Kalkulation und Akte. Was sichtbar ist (Kundenmodus, »Was rechne ich ab?«), entscheidet der Kern.
 import { call } from './bridge.js';
-import { $, $$, html, raw, icon, on, onInput, guard, modal, info, warn, ask, input, textDialog, toast, pickPin, pickOption } from './ui.js';
+import { $, $$, html, raw, icon, on, onInput, guard, modal, info, warn, ask, input, textDialog, toast, pickPin, pickOption, zaehle, leer, ruhig } from './ui.js';
+import { mailEinrichten } from './mail.js';
 import { S, go, route, fullEl, measure } from './core.js';
 import { sections, collect, field, setNum } from './form.js';
 import { artikelDialog } from './app.js';
@@ -39,29 +40,44 @@ const zeige = (view, opt) => measure('vorgang:' + view, () => laden(view, opt));
 // ================================================================ Rahmen
 function heroHtml() {
   const h = V.head;
-  return html`<div class="titel"><b>${h.vid}</b><i>·</i>${h.art} ${h.datum}${h.kunde ? html`<i>·</i>${h.kunde}` : ''}<i>·</i>${h.status}</div>
+  // Im Kundenmodus sieht der Gast den Namen des Hauses statt Vorgangsnummer und internem Status.
+  const titel = h.kundenmodus
+    ? html`<b>${h.firma || 'Ihre Veranstaltung'}</b><i>·</i>${h.art} ${h.datum}${h.kunde ? html`<i>·</i>${h.kunde}` : ''}`
+    : html`<b>${h.vid}</b><i>·</i>${h.art} ${h.datum}${h.kunde ? html`<i>·</i>${h.kunde}` : ''}<i>·</i>${h.status}`;
+  return html`<div class="titel">${titel}</div>
     <div class="summe" id="v-summe">${h.summe}</div>
     <button class="btn km${h.kundenmodus ? ' on' : ''}" data-a="v-km">${h.kundenmodus ? icon('lock') : ''}Kundenmodus: ${h.kundenmodus ? 'EIN' : 'AUS'}</button>
     <button class="btn gold" data-a="v-close">Speichern und schließen</button>`;
 }
-function setHead(h) { if (h) { V.head = h; $('#v-hero').innerHTML = heroHtml(); } }
+/** Kopf auffrischen; die laufende Summe zählt weich auf den neuen Wert. */
+function setHead(h) {
+  if (!h) return;
+  const alt = $('#v-summe') ? $('#v-summe').textContent : '';
+  V.head = h; $('#v-hero').innerHTML = heroHtml();
+  if (alt && alt !== h.summe) { $('#v-summe').textContent = alt; zaehle($('#v-summe'), h.summe); }
+}
 
+let gezeigt = { view: '', i: 0 };
 function render() {
   const h = V.head, ab = h.ablauf, i = ab.findIndex(x => x.key === V.view), seite = i < 0;
-  fullEl().innerHTML = html`<div class="vg">
+  // Nur beim Wechsel des Schritts gleitet der Inhalt herein (vorwärts von rechts, zurück von links) – nicht beim Auffrischen.
+  const wechsel = gezeigt.view !== V.vid + V.view;
+  const ein = !wechsel ? '' : seite || gezeigt.i < 0 ? ' ein' : i >= gezeigt.i ? ' ein-r' : ' ein-l';
+  const altSumme = $('#v-summe') ? $('#v-summe').textContent : '';
+  gezeigt = { view: V.vid + V.view, i };
+  fullEl().innerHTML = html`<div class="vg${h.kundenmodus ? ' gast' : ''}">
     <header class="hero" id="v-hero">${heroHtml()}</header>
-    <nav class="flow">${ab.map((x, n) => html`<button class="pill${n === i ? ' on' : ''}${!seite && n < i ? ' done' : ''}" data-a="v-go" data-view="${x.key}"><span class="nr">${n + 1}</span>${x.titel}</button>`)}
+    <nav class="flow">${ab.map((x, n) => html`<button class="pill${n === i ? ' on' + (wechsel ? ' pop' : '') : ''}${!seite && n < i ? ' done' : ''}" data-a="v-go" data-view="${x.key}"><span class="nr">${!seite && n < i ? icon('check') : n + 1}</span>${x.titel}</button>`)}
       <span class="sp"></span>
       ${h.tabs.kalkulation ? html`<button class="pill neben${V.view === 'kalkulation' ? ' on' : ''}" data-a="v-go" data-view="kalkulation">Kalkulation</button>` : ''}
       ${h.tabs.akte ? html`<button class="pill neben${V.view === 'akte' ? ' on' : ''}" data-a="v-go" data-view="akte">Akte</button>` : ''}</nav>
-    <div class="vbody" id="vbody">${VIEWS[V.view](V.data)}</div>
+    <div class="vbody${ein}" id="vbody">${VIEWS[V.view](V.data)}</div>
     <footer class="vfoot"><span class="warn">${h.hinweis}</span>
       ${i > 0 || seite ? html`<button class="btn" data-a="v-go" data-view="${seite ? V.letzter : ab[i - 1].key}" style="min-width:130px">${icon('left')} Zurück</button>` : ''}
       ${!seite && i < ab.length - 1 ? html`<button class="btn primary big" data-a="v-go" data-view="${ab[i + 1].key}">Weiter:  ${ab[i + 1].titel} ${icon('right')}</button>` : ''}
     </footer></div>`;
-  if (V.view === 'unterschrift' || V.view === 'kalkulation' || V.view === 'akte') nachRender();
+  if (!wechsel && altSumme && altSumme !== h.summe) { $('#v-summe').textContent = altSumme; zaehle($('#v-summe'), h.summe); }
 }
-function nachRender() { /* Platz für Ansichten mit eigenem Nachlauf */ }
 
 on('v-go', el => zeige(el.dataset.view));
 
@@ -164,15 +180,15 @@ const speisenHtml = s => !s ? '' : html`<section class="card sec" id="l-speisen"
     ${speisenInhalt(s)}</section>`;
 
 function auswahlHtml(a) {
-  return html`<div class="scroll grow" id="l-pos">${a.pos.length ? a.pos.map(p => html`<div class="pos${p.id === V.sel ? ' on' : ''}">
+  return html`<div class="scroll grow" id="l-pos">${a.pos.length ? a.pos.map(p => html`<div class="pos${p.id === V.sel ? ' on' : ''}" data-pid="${p.id}">
         <button class="kopf" data-a="l-sel" data-id="${p.id}"><span class="grow" style="min-width:0"><b>${p.name}</b><div class="z${p.warn ? ' warn' : ''}">${p.zeile}</div></span><b>${p.summe}</b></button>
         ${p.id === V.sel ? html`<div class="akt"><button class="btn" data-a="l-menge" data-d="-1" aria-label="weniger">${icon('minus')}</button><button class="btn" data-a="l-menge" data-d="1" aria-label="mehr">${icon('plus')}</button>
           <button class="btn" data-a="l-preis">Preis</button><button class="btn danger" data-a="l-del">Löschen</button></div>` : ''}</div>`)
-      : html`<div class="leer">Noch nichts ausgewählt. Was Sie links antippen, erscheint hier.</div>`}</div>
+      : leer('teller', 'Noch nichts ausgewählt. Was Sie links antippen, erscheint hier.')}</div>
     <div class="summen">
       ${a.noshow ? html`<div class="noshow"><span class="grow">${a.noshow.text}</span>${a.noshow.btn ? html`<button class="btn gold" data-a="l-noshow" style="min-height:44px;padding:0 12px">Übernehmen</button>` : ''}</div>` : ''}
       <div class="z"><span>Summe netto</span><span>${a.netto}</span></div><div class="z"><span>Umsatzsteuer</span><span>${a.ust}</span></div>
-      <div class="tot"><span>Gesamt</span>${a.brutto}</div>
+      <div class="tot"><span>Gesamt</span><b id="l-tot">${a.brutto}</b></div>
       ${a.mu ? html`<div class="hint">${a.mu}</div>` : ''}
       ${a.intern ? html`<div class="intern t-${a.intern.stufe}">${a.intern.text}</div>` : ''}
     </div>`;
@@ -190,13 +206,19 @@ const leistungenView = d => html`<div class="split split-l2">
   </div>`;
 
 function zeigeAuswahl(a, neu) {
-  const alt = V.data.auswahl.pos.length;
+  const alt = V.data.auswahl.pos.length, vorher = new Set(V.data.auswahl.pos.map(p => p.id)), altTot = V.data.auswahl.brutto;
   V.data.auswahl = a;
   if (neu && a.pos.length > alt) V.sel = a.pos[a.pos.length - 1].id;
   if (!a.pos.some(p => p.id === V.sel)) V.sel = 0;
   const sc = $('#l-pos') ? $('#l-pos').scrollTop : 0;
   $('#l-auswahl').innerHTML = auswahlHtml(a);
   $('#l-pos').scrollTop = neu && a.pos.length > alt ? 1e6 : sc;
+  landen(vorher, altTot);
+}
+/** Neu hinzugekommene Positionen gleiten in die Auswahl, die Gesamtsumme zählt auf den neuen Wert. */
+function landen(vorher, altTot) {
+  for (const p of $$('#l-pos .pos')) if (!vorher.has(+p.dataset.pid)) p.classList.add('lande');
+  const t = $('#l-tot'); if (t && altTot && altTot !== t.textContent) { const neu = t.textContent; t.textContent = altTot; zaehle(t, neu); }
 }
 function setAuswahl(r, neu) {
   zeigeAuswahl(r.auswahl, neu);
@@ -206,7 +228,7 @@ function setAuswahl(r, neu) {
 /** Antwort von vorgang.speisen / vorgang.begruessung übernehmen; neu zeichnen (Bildlauf bleibt) oder nur Auswahl und Kopf auffrischen. */
 function setLeistungen(r, zeichnen = true) {
   V.head = r.head;
-  if (zeichnen) { const top = $('#l-scroll').scrollTop; V.data = r.data; V.sel = 0; render(); $('#l-scroll').scrollTop = top; }
+  if (zeichnen) { const top = $('#l-scroll').scrollTop, vorher = new Set(V.data.auswahl.pos.map(p => p.id)), altTot = V.data.auswahl.brutto; V.data = r.data; V.sel = 0; render(); $('#l-scroll').scrollTop = top; landen(vorher, altTot); }
   else { V.data.begruessung = r.data.begruessung; V.data.speisen = r.data.speisen; zeigeAuswahl(r.data.auswahl, false); $('#v-hero').innerHTML = heroHtml(); }
   if (r.hinweis) toast(r.hinweis);
 }
@@ -338,11 +360,12 @@ on('c-report', async el => textDialog(el.dataset.inst === 'GEGENPRUEFUNG' ? 'Geg
 const ustep = (nr, ok, titel, body) => html`<div class="card ustep${ok ? ' ok' : ''}"><div class="nr">${ok ? icon('check') : nr}</div><div class="ubody"><h2>${titel}</h2>${body}</div></div>`;
 const abschlussView = d => html`<div class="split split-u">
     <div class="scroll" style="padding:2px 6px 2px 2px">
-      ${ustep(1, false, 'Vertrag gemeinsam lesen', html`<button class="btn" data-a="u-pdf">Vertragsvorschau (PDF) öffnen</button>`)}
+      ${ustep(1, false, 'Vertrag gemeinsam lesen', html`<button class="btn" data-a="u-pdf">${icon('doc')} Vertragsvorschau (PDF) öffnen</button>`)}
       ${ustep(2, d.bestaetigt, 'Inhalt bestätigen', html`<button class="check${d.bestaetigt ? ' on' : ''}" data-a="u-best"><span class="box">${icon('check')}</span><span>Der Auftraggeber hat den Vertrag vollständig gelesen und bestätigt den Inhalt ausdrücklich.</span></button>`)}
-      ${ustep(3, d.sigKunde && d.sigFirma, 'Unterschreiben', html`<div class="row wrap"><button class="btn ${d.sigKunde ? '' : 'primary'}" data-a="u-sign" data-rolle="KUNDE">${d.sigKunde ? icon('check') : ''}Unterschrift Auftraggeber</button><button class="btn ${d.sigFirma ? '' : 'primary'}" data-a="u-sign" data-rolle="FIRMA">${d.sigFirma ? icon('check') : ''}Unterschrift Unternehmen</button></div>`)}
-      ${ustep(4, d.abgeschlossen, 'Abschließen', html`<button class="btn gold" data-a="u-final">Vertrag abschließen – finale PDF mit Prüfwert</button>`)}
-      ${ustep(5, false, 'Per E-Mail versenden', html`<div class="row wrap"><button class="btn" data-a="u-mail" data-vorlage="VERTRAG">Vertrag senden</button><button class="btn" data-a="u-mail" data-vorlage="ANZAHLUNG_ANFORDERUNG">Anzahlung anfordern</button><button class="btn" data-a="u-mail" data-vorlage="ERINNERUNG_UNTERSCHRIFT">Erinnerung</button></div>`)}
+      ${ustep(3, d.sigKunde && d.sigFirma, 'Unterschreiben', html`<div class="row wrap"><button class="btn ${d.sigKunde ? '' : 'primary'}" data-a="u-sign" data-rolle="KUNDE">${icon(d.sigKunde ? 'check' : 'pen')}Unterschrift Auftraggeber</button><button class="btn ${d.sigFirma ? '' : 'primary'}" data-a="u-sign" data-rolle="FIRMA">${icon(d.sigFirma ? 'check' : 'pen')}Unterschrift Unternehmen</button></div>`)}
+      ${ustep(4, d.abgeschlossen, 'Abschließen', d.abgeschlossen ? html`<span class="chip pri" style="font-size:14px;padding:6px 12px">Vertrag abgeschlossen</span>` : html`<button class="btn gold" data-a="u-final">Vertrag abschließen – finale PDF mit Prüfwert</button>`)}
+      ${ustep(5, false, 'Drucken und versenden', html`<div class="row wrap"><button class="btn ${d.abgeschlossen ? 'primary' : ''}" data-a="u-druck">${icon('print')} Drucken</button><button class="btn" data-a="u-mail" data-vorlage="VERTRAG">E-Mail senden</button>
+        <button class="btn" data-a="u-mail" data-vorlage="ANZAHLUNG_ANFORDERUNG">Anzahlung anfordern</button><button class="btn" data-a="u-mail" data-vorlage="ERINNERUNG_UNTERSCHRIFT">Erinnerung</button></div>`)}
     </div>
     <aside class="card panel"><h2>Stand</h2>
       <div class="scroll grow"><div style="font-weight:600;margin-bottom:8px">${d.kopf}</div><dl class="kv">${d.stand.map(z => html`<dt>${z.k}</dt><dd>${z.v}</dd>`)}</dl>
@@ -351,16 +374,41 @@ const abschlussView = d => html`<div class="split split-u">
       <div class="hint" style="margin-top:10px;font-size:12.5px;flex:none">${d.hinweis}</div></aside>
   </div>`;
 function setAbschluss(d, head) { V.data = d; if (head) V.head = head; render(); }
-on('u-pdf', async () => { await call('abschluss.pdf', { vid: V.vid }); toast('PDF wird geöffnet.'); });
+on('u-pdf', async () => { await call('abschluss.pdf', { vid: V.vid }); toast('PDF wird geöffnet.', 'info'); });
 on('u-best', async () => setAbschluss(await call('abschluss.bestaetigen', { vid: V.vid, wert: !V.data.bestaetigt })));
-on('u-signed', async () => { await call('abschluss.openSigned', { vid: V.vid }); toast('PDF wird geöffnet.'); });
+on('u-signed', async () => { await call('abschluss.openSigned', { vid: V.vid }); toast('PDF wird geöffnet.', 'info'); });
 on('u-integ', async () => info((await call('abschluss.integritaet', { vid: V.vid })).meldung));
+async function drucken() {
+  const r = await call('abschluss.drucken', { vid: V.vid });
+  toast(r.entwurf ? 'Entwurf wird zum Drucken geöffnet.' : 'Vertrag wird zum Drucken geöffnet.', 'info');
+}
+on('u-druck', drucken);
 on('u-final', async () => {
   if (!await ask('Vertrag jetzt abschließen? Die unterzeichnete Version wird als PDF gespeichert und gesperrt; spätere Änderungen sind nur über einen Nachtrag möglich.')) return;
   const r = await call('abschluss.final', { vid: V.vid });
   setAbschluss(r.data, r.head);
-  if (await ask(r.frage)) await mailDialog('VERTRAG_UNTERZEICHNET');
+  await feier(r.pfad);
 });
+/** Der Moment des Abschlusses: Siegel, einmal Konfetti (ca. 1,4 s, nur transform/opacity) und die nächsten Schritte. */
+async function feier(pfad) {
+  const farben = ['#0E7C6B', '#C9A227', '#16233F', '#E3F4F0', '#F3D77A'];
+  const konfetti = ruhig() ? '' : html`<div class="konfetti" aria-hidden="true">${[...Array(28).keys()].map(n => html`<i style="left:${4 + (n * 37) % 92}%;background:${farben[n % 5]};--dx:${(n % 7 - 3) * 22}px;--dr:${(n % 5 - 2) * 160}deg;animation-delay:${(n % 9) * 45}ms"></i>`)}</div>`;
+  for (;;) {
+    const w = await modal({
+      title: '', width: 740, cls: 'feier',
+      body: html`${konfetti}<div class="siegel">${icon('check')}</div><h2>Vertrag abgeschlossen</h2>
+        <div class="hint" style="font-size:15.5px;margin:6px 0 4px">Unterzeichnet, als PDF mit Prüfwert gespeichert und gesperrt.</div>
+        <div class="msg pfad">${pfad}</div>
+        <div class="feier-akt"><button class="btn primary big" data-close="druck">${icon('print')} Drucken</button><button class="btn big" data-close="mail">${icon('mail')} Per E-Mail senden</button><button class="btn big" data-close="pdf">${icon('doc')} PDF öffnen</button></div>`,
+      foot: html`<button class="btn ghost" data-close="">Fertig</button>`,
+    });
+    if (w === 'druck') await drucken();
+    else if (w === 'mail') await mailDialog('VERTRAG_UNTERZEICHNET');
+    else if (w === 'pdf') { await call('abschluss.openSigned', { vid: V.vid }); toast('PDF wird geöffnet.', 'info'); }
+    else return;
+    if (w === 'mail') return;
+  }
+}
 on('u-mail', el => mailDialog(el.dataset.vorlage));
 on('u-sign', async el => {
   const rolle = el.dataset.rolle;
@@ -369,8 +417,15 @@ on('u-sign', async el => {
   if (d) setAbschluss(d);
 });
 
-async function mailDialog(vorlage) {
-  const m = await call('mail.prepare', { vid: V.vid, vorlage });
+export async function mailDialog(vorlage, vid = V.vid) {
+  let m = await call('mail.prepare', { vid: vid, vorlage });
+  if (!m.eingerichtet) {
+    // Noch kein Versandweg: statt eines Fehlers direkt in die Einrichtung führen (nicht vor dem Gast im Kundenmodus).
+    if (S.session.kundenmodus) { await info('Die E-Mail ist noch nicht eingerichtet. Bitte nach dem Gespräch unter Einstellungen › »E-Mail einrichten« nachholen – der Vertrag kann jetzt gedruckt werden.'); return false; }
+    if (!await ask('Die E-Mail ist noch nicht eingerichtet.\n\nJetzt einrichten? Das dauert nur einen Moment: Anbieter antippen, Adresse und Passwort eintragen.')) return false;
+    if (!await mailEinrichten()) return false;
+    m = await call('mail.prepare', { vid: vid, vorlage });
+  }
   const r = await modal({
     title: 'E-Mail an den Kunden', width: 840,
     body: html`<div class="fgrid">
@@ -382,10 +437,10 @@ async function mailDialog(vorlage) {
     foot: html`<button class="btn ghost" data-close="">Abbrechen</button><button class="btn" id="m-q">In Warteschlange legen</button><button class="btn primary" id="m-s" style="min-width:170px">Jetzt senden</button>`,
     setup(el, close) {
       const send = sofort => guard(async () => {
-        const x = await call('mail.send', { vid: V.vid, vorlage: m.vorlage, an: $('#m-an', el).value, cc: $('#m-cc', el).value, betreff: $('#m-betreff', el).value, text: $('#m-text', el).value, sofort });
+        const x = await call('mail.send', { vid: vid, vorlage: m.vorlage, an: $('#m-an', el).value, cc: $('#m-cc', el).value, betreff: $('#m-betreff', el).value, text: $('#m-text', el).value, sofort });
         close('ok');
         await info(x.meldung);
-        if (V.view === 'unterschrift') setAbschluss(x.data);
+        if (S.seite === 'vorgang' && vid === V.vid && V.view === 'unterschrift') setAbschluss(x.data);
       });
       $('#m-q', el).addEventListener('click', () => send(false));
       $('#m-s', el).addEventListener('click', () => send(true));
@@ -401,7 +456,7 @@ function signDialog(i) {
     title: i.titel, width: 920,
     body: html`<div class="hint" style="font-size:14.5px">${i.text}</div>
       <div class="field" style="margin:10px 0"><label>Name des Unterzeichnenden</label><input class="inp" id="sg-name" value="${i.name}" autocomplete="off" spellcheck="false"></div>
-      <div class="sigwrap"><canvas id="sg-canvas"></canvas><div class="linie"></div><div class="x">✕</div></div>`,
+      <div class="sigwrap"><canvas id="sg-canvas"></canvas><div class="linie"></div><div class="x">✕</div><div class="sig-hinweis" id="sg-hinweis">Hier unterschreiben</div></div>`,
     foot: html`<button class="btn left" id="sg-clear">Löschen und wiederholen</button><button class="btn ghost" data-close="">Abbrechen</button><button class="btn primary" id="sg-ok" style="min-width:240px">Unterschrift übernehmen</button>`,
     setup(el, close) {
       const cv = $('#sg-canvas', el);
@@ -415,16 +470,22 @@ function signDialog(i) {
       let akt = null;
       const breite = p => 1.6 + p * 2.8;
       const punkt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, p: e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.5 }; };
-      const linie = (c, a, b) => { c.lineWidth = breite((a.p + b.p) / 2); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); };
-      cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch { /* synthetische Zeiger */ } akt = [punkt(e)]; striche.push(akt); });
+      const mitte = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      // Weiche Striche: Kurvenstück vom Mittelpunkt des vorigen zum Mittelpunkt des neuen Abschnitts, der Punkt dazwischen lenkt.
+      const kurve = (c, s, n) => {
+        const b = s[n], a = s[n - 1], von = n > 1 ? mitte(s[n - 2], a) : a, bis = n === s.length - 1 && s.fertig ? b : mitte(a, b);
+        c.lineWidth = breite((a.p + b.p) / 2); c.beginPath(); c.moveTo(von.x, von.y); c.quadraticCurveTo(a.x, a.y, bis.x, bis.y); c.stroke();
+      };
+      cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch { /* synthetische Zeiger */ } akt = [punkt(e)]; striche.push(akt); $('#sg-hinweis', el).hidden = true; });
       cv.addEventListener('pointermove', e => {
         if (!akt) return;
         const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-        for (const x of evs.length ? evs : [e]) { const p = punkt(x), l = akt[akt.length - 1]; if (Math.abs(p.x - l.x) + Math.abs(p.y - l.y) < 0.8) continue; linie(cx, l, p); akt.push(p); }
+        for (const x of evs.length ? evs : [e]) { const p = punkt(x), l = akt[akt.length - 1]; if (Math.abs(p.x - l.x) + Math.abs(p.y - l.y) < 1.2) continue; akt.push(p); kurve(cx, akt, akt.length - 1); }
       });
-      const ende = () => { if (akt && akt.length === 1) { const p = akt[0]; cx.beginPath(); cx.arc(p.x, p.y, breite(p.p) / 2, 0, 7); cx.fillStyle = 'rgb(20,20,90)'; cx.fill(); } akt = null; };
+      const ende = () => { if (akt && akt.length > 1) { const l = akt[akt.length - 1], m = mitte(akt[akt.length - 2], l); cx.lineWidth = breite(l.p); cx.beginPath(); cx.moveTo(m.x, m.y); cx.lineTo(l.x, l.y); cx.stroke(); akt.fertig = true; }
+        if (akt && akt.length === 1) { const p = akt[0]; cx.beginPath(); cx.arc(p.x, p.y, breite(p.p) / 2, 0, 7); cx.fillStyle = 'rgb(20,20,90)'; cx.fill(); } akt = null; };
       cv.addEventListener('pointerup', ende); cv.addEventListener('pointercancel', ende);
-      $('#sg-clear', el).addEventListener('click', () => { striche.length = 0; cx.clearRect(0, 0, box.width, box.height); });
+      $('#sg-clear', el).addEventListener('click', () => { striche.length = 0; cx.clearRect(0, 0, box.width, box.height); $('#sg-hinweis', el).hidden = false; });
       $('#sg-ok', el).addEventListener('click', () => guard(async () => {
         const pts = striche.flat();
         if (!pts.length) { await warn('Die Unterschrift ist leer.'); return; }
@@ -437,7 +498,8 @@ function signDialog(i) {
         oc.scale(sc, sc); oc.translate(pad - x0, pad - y0); stil(oc);
         for (const s of striche) {
           if (s.length === 1) { oc.beginPath(); oc.arc(s[0].x, s[0].y, breite(s[0].p) / 2, 0, 7); oc.fillStyle = 'rgb(20,20,90)'; oc.fill(); }
-          for (let n = 1; n < s.length; n++) linie(oc, s[n - 1], s[n]);
+          s.fertig = true;
+          for (let n = 1; n < s.length; n++) kurve(oc, s, n);
         }
         const tinte = JSON.stringify(striche.map(s => s.map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.p * 100) / 100])));
         res = await call('abschluss.sign', { vid: V.vid, rolle: i.rolle, name: $('#sg-name', el).value, png: o.toDataURL('image/png'), tinte });
@@ -456,12 +518,13 @@ const akteView = d => html`<div class="split split-a">
     <div class="col" style="gap:12px">
       <div class="card panel grow" style="flex:3"><div class="row" style="flex:none;margin-bottom:8px"><h2 class="grow">Dokumente</h2><button class="btn" data-a="ak-export" style="min-height:44px">Akte exportieren</button></div>
         ${d.dokumente.length > 6 ? html`<input class="inp" data-i="ak-suche" placeholder="Dokument suchen …" autocomplete="off" spellcheck="false" style="margin-bottom:6px;flex:none">` : ''}
-        <div class="scroll grow list" id="ak-docs">${d.dokumente.length ? d.dokumente.map((x, n) => html`<button class="li" data-a="ak-doc" data-n="${n}"><span class="grow cut">${x.name}</span>${icon('right')}</button>`) : html`<div class="leer">Noch keine Dokumente.</div>`}</div></div>
+        <div class="scroll grow list" id="ak-docs">${d.dokumente.length ? d.dokumente.map((x, n) => html`<div class="li zeile-dok"><button class="grow cut dokname" data-a="ak-doc" data-n="${n}">${x.name}</button>${/\.pdf$/i.test(x.name) ? html`<button class="btn sq" data-a="ak-druck" data-n="${n}" aria-label="Drucken">${icon('print')}</button>` : ''}<button class="btn sq" data-a="ak-doc" data-n="${n}" aria-label="Öffnen">${icon('right')}</button></div>`) : leer('liste', 'Noch keine Dokumente. Sie entstehen beim Abschluss des Vertrags oder mit »Akte exportieren«.')}</div></div>
       <div class="card panel grow" style="flex:2"><div class="row" style="flex:none;margin-bottom:8px"><h2 class="grow">Zahlungen</h2><button class="btn danger" data-a="ak-storno" style="min-height:44px">Stornierung erfassen</button></div>
         <div class="scroll grow list">${d.zahlungen.length ? d.zahlungen.map(z => html`<div class="li"><span class="grow">${z.text}</span>${z.offen ? html`<button class="btn" data-a="ak-zahl" data-id="${z.id}" style="min-height:44px;padding:0 12px">Erhalten buchen</button>` : ''}</div>`) : html`<div class="leer">Keine Zahlungen erfasst.</div>`}</div></div>
     </div></div>`;
 on('ak-j', el => { const j = V.data.journal.find(x => x.id === +el.dataset.id); for (const b of $$('#ak-liste .li')) b.classList.toggle('on', b === el); $('#ak-detail').textContent = j.detail; });
 onInput('ak-suche', el => { const t = el.value.trim().toLowerCase(); for (const b of $$('#ak-docs .li')) b.hidden = !!t && !b.textContent.toLowerCase().includes(t); }, 150);
+on('ak-druck', async el => { await call('akte.drucken', { vid: V.vid, pfad: V.data.dokumente[+el.dataset.n].pfad }); toast('Dokument wird zum Drucken geöffnet.', 'info'); });
 on('ak-doc', async el => { await call('akte.open', { vid: V.vid, pfad: V.data.dokumente[+el.dataset.n].pfad }); toast('Dokument wird geöffnet.'); });
 on('ak-export', async () => { V.data = await call('akte.export', { vid: V.vid }); render(); toast('Akte exportiert.'); });
 on('ak-zahl', async el => { const r = await call('akte.zahlung', { vid: V.vid, id: +el.dataset.id }); V.data = r.data; V.head = r.head; render(); });

@@ -46,7 +46,7 @@ async function main() {
   const tap = async (sel, o = {}) => { const l = (o.in || page).locator(sel).first(); await l.scrollIntoViewIfNeeded(); await l.tap(); await settle(); };
   const tapText = (text, o = {}) => tap(`${o.tag || 'button'}:has-text("${text}")`, o);
   const fill = async (sel, text, o = {}) => { await (o.in || page).locator(sel).first().fill(text); };
-  const shot = async name => { await settle(); await page.screenshot({ path: path.join(shots, name + '.png') }); };
+  const shot = async name => { await settle(); await page.waitForTimeout(280); await page.screenshot({ path: path.join(shots, name + '.png') }); };
   const okDialog = async () => { await tap('[data-close="ok"]', { in: top() }); };
   const dialoge = async () => { while (await page.locator('.modal-back .msg').count()) await tap('.modal-foot .btn.primary, .modal-foot .btn.dark', { in: top() }); };
   const num = async s => { for (const c of s) await tap(`[data-k="${c}"]`, { in: top() }); await tap('#n-ok', { in: top() }); };
@@ -301,6 +301,7 @@ async function main() {
   await step('Kundenmodus', async () => {
     await tap('[data-a="v-km"]');
     assert(await page.locator('.intern').count() === 0, 'Kundenmodus: keine interne Zeile');
+    assert(await page.locator('.vg.gast').count() === 1 && !(await text('.hero .titel')).includes(vid) && (await text('.hero .titel')).includes('Elbblick'), 'Kundenmodus: Name des Hauses statt Vorgangsnummer im Kopf');
     assert(await page.locator('.pill.neben').count() === 0, 'Kundenmodus: keine Reiter Kalkulation/Akte');
     assert(await page.locator('[data-a="l-edit"], [data-a="l-neu"], [data-a="s-edit"], [data-a="s-neu"], [data-a="b-neu"]').count() === 0, 'Kundenmodus: keine Artikelpflege');
     await tap('[data-a="s-modus"][data-modus="Buffet"]');
@@ -381,15 +382,41 @@ async function main() {
     assert(await page.locator('.ustep.ok').count() === 2, 'Bestätigung und beide Unterschriften erfasst');
     await tap('[data-a="u-final"]');
     await tap('[data-close="ja"]', { in: top() });
-    assert((await text('.modal .msg')).includes('Vertrag abgeschlossen'), 'Abschlussmeldung');
-    pdf = (await text('.modal .msg')).split('\n')[1].trim();
-    await tap('[data-close=""]', { in: top() });
+    await page.waitForSelector('.modal.feier');
+    assert((await text('.modal.feier h2')).includes('Vertrag abgeschlossen'), 'Abschlusskarte');
+    pdf = (await text('.modal.feier .pfad')).trim();
+    await page.waitForTimeout(450);
+    await shot('26_vertrag_abgeschlossen');
+    await tap('.modal.feier [data-close="druck"]');
+    await page.waitForSelector('.modal.feier');
+    let st = await (await fetch(br.url + 'dev/state')).json();
+    assert(st.printed.length === 1 && st.printed[0] === pdf, 'Drucken übergibt die unterzeichnete PDF an den Host');
+    await tap('.modal.feier [data-close=""]');
     assert(fs.existsSync(pdf) && fs.statSync(pdf).size > 5000, 'finale PDF vorhanden: ' + pdf);
     assert(await page.locator('.ustep.ok').count() === 3, 'Vertrag abgeschlossen');
     await shot('26_schritt7_unterschrift');
     await tap('[data-a="u-integ"]'); await dialoge();
     await tap('[data-a="u-signed"]');
+    await tap('[data-a="u-druck"]');
+    // E-Mail ist noch nicht eingerichtet: der Knopf führt in die Einrichtung statt zu einem Fehler
     await tap('[data-a="u-mail"][data-vorlage="VERTRAG"]');
+    assert((await text('.modal .msg')).includes('noch nicht eingerichtet'), 'E-Mail senden führt in die Einrichtung');
+    await tap('[data-close="ja"]', { in: top() });
+    await page.waitForSelector('#me-anbieter');
+    await shot('27_email_anbieter');
+    await tap('#me-anbieter [data-id="GMX"]');
+    assert((await text('#me-form')).includes('mail.gmx.net') && (await text('#me-form')).includes('bitte in den GMX-Einstellungen prüfen'), 'GMX: Voreinstellung und vorsichtiger Hinweis');
+    await fill('#me-form [data-f="adresse"]', 'fehler@gmx.de'); await fill('#me-form [data-f="passwort"]', 'falsch');
+    await tap('#me-test');
+    assert((await text('#me-status')).includes('abgelehnt'), 'fehlgeschlagene Testmail zeigt einen hilfreichen Hinweis');
+    erwarteteFehler.length = erwarteteFehler.length;
+    await fill('#me-form [data-f="adresse"]', 'wirt@gmx.de'); await fill('#me-form [data-f="passwort"]', 'geheim-4711');
+    await tap('#me-form [data-f="kopie"]');
+    await tap('#me-test');
+    assert((await text('#me-status')).includes('Testmail wurde an wirt@gmx.de übergeben'), 'Testmail über den (simulierten) Versandweg');
+    await shot('27_email_gmx');
+    await tap('[data-close=""]', { in: top() });
+    await page.waitForSelector('#m-an');
     await shot('27_email');
     await tap('#m-q', { in: top() }); await dialoge();
     await tapText('Vertrag', { tag: '.pill' });
@@ -413,9 +440,13 @@ async function main() {
     await page.waitForSelector('.kpis');
   });
   await step('Übersicht und Vorgänge', async () => {
-    await tap('.kpi[data-code="UMSATZ"]');
+    assert(/^Guten (Morgen|Tag|Abend)/.test(await text('.page h1')), 'Begrüßung in der Übersicht');
+    assert((await text('#d-naechste')).includes('Mustermann') && /in \d+ Tagen/.test(await text('#d-naechste')), 'nächste Veranstaltung mit Countdown');
     await shot('31_uebersicht');
-    await tap('[data-a="d-queue"]'); await tap('[data-close=""]', { in: top() });
+    await tap('.kpi[data-code="UMSATZ"]');
+    assert((await text('.modal')).includes(vid), 'Kennzahl zeigt die zugehörigen Vorgänge');
+    await tap('[data-close=""]', { in: top() });
+    await tap('[data-a="d-alle"]'); await shot('31_kennzahlen'); await tap('[data-close=""]', { in: top() });
     await tap('.nav[data-p="vorgaenge"]');
     await fill('#vl-suche', 'muster'); await page.waitForTimeout(350);
     assert(await page.locator('#vl-liste .li').count() === 1, 'Suche findet den Vorgang');
@@ -423,9 +454,33 @@ async function main() {
     await tap('#vl-liste .li');
     await page.waitForSelector('.vg'); await tap('[data-a="v-close"]');
   });
+  await step('Bereiche Verträge und E-Mails', async () => {
+    await tap('.nav[data-p="vertraege"]');
+    assert(await page.locator('#vt-liste .gruppe').count() === 1 && (await text('#vt-liste')).includes('Unterzeichnet') && (await text('#vt-liste')).includes('Mustermann'), 'Vertrag je Vorgang mit Status');
+    await shot('41_vertraege');
+    await tap('[data-a="vt-filter"][data-f="offen"]');
+    assert((await text('#vt-liste')).includes('Kein Vertrag passt'), 'Filter »Offen« ist leer');
+    await tap('[data-a="vt-filter"][data-f="unterzeichnet"]');
+    await tap('[data-a="vt-druck"]'); await tap('[data-a="vt-pdf"]');
+    await tap('.nav[data-p="emails"]');
+    assert((await text('#em-liste')).includes('Wartet') && (await text('#em-liste')).includes('kunde@example.org') && (await text('#em-liste')).includes('.pdf'), 'wartende E-Mail je Vorgang mit Anhang');
+    await shot('42_emails_wartend');
+    await tap('[data-a="em-senden"]');
+    assert((await text('#em-liste')).includes('Gesendet') && await page.locator('[data-a="em-senden"]').count() === 0, 'E-Mail gesendet (simuliert) und als Protokoll sichtbar');
+    await shot('42_emails');
+    await tap('[data-a="em-filter"][data-f="FEHLER"]');
+    assert((await text('#em-liste')).includes('Keine E-Mail passt'), 'Filter »Fehlgeschlagen« ist leer');
+    await tap('#em-liste'); await tap('[data-a="em-filter"][data-f="alle"]');
+    await tap('[data-a="x-vorgang"]');
+    await page.waitForSelector('.vg'); await tap('[data-a="v-close"]');
+    await page.waitForSelector('.kpis');
+  });
   await step('Einstellungen, Tabellen, Zurücksetzen', async () => {
     await tap('.nav[data-p="einstellungen"]');
     await shot('33_einstellungen');
+    await tap('.kachel[data-id="mail"]');
+    assert(await page.locator('#me-anbieter .on[data-id="GMX"]').count() === 1, 'eingerichteter Anbieter ist vorgewählt');
+    await tap('[data-close=""]', { in: top() });
     await tap('.kachel[data-id="firma"]');
     await tap('#t-liste .li:has-text("FIRMA_TELEFON")');
     await fill('#t-form [data-tf="Wert"]', '0351 111111');
@@ -516,6 +571,7 @@ async function main() {
   if (unerwartet.length) fehler.push(...unerwartet.map(f => `bridge: ${f.method} → ${f.error}`));
   if (!st.ok) fehler.push('Selbsttest: ' + st.error);
   assert(state.opened.length >= 3, 'PDF-Dateien wurden an den Host übergeben');
+  assert(state.printed.length >= 3, 'Drucken wurde an den Host übergeben');
   if (fehler.length) { console.error('\nFEHLER:\n' + fehler.join('\n')); process.exit(1); }
   console.log('\nE2E bestanden. Bilder: ' + shots);
 }

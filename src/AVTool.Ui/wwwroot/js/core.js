@@ -32,7 +32,7 @@ export function go(name, args) {
   return measure(name + (args && args.view ? ':' + args.view : ''), () => routes[name](args || {}));
 }
 
-const NAV = [['dashboard', 'Übersicht', 'home'], ['vorgaenge', 'Vorgänge', 'list'], ['artikel', 'Artikel & Preise', 'tag'], ['einstellungen', 'Einstellungen', 'gear']];
+const NAV = [['dashboard', 'Übersicht', 'home'], ['vorgaenge', 'Vorgänge', 'list'], ['vertraege', 'Verträge', 'doc'], ['emails', 'E-Mails', 'mail'], ['artikel', 'Artikel & Preise', 'tag'], ['einstellungen', 'Einstellungen', 'gear']];
 
 /** Bereich rechts neben der Seitenleiste (legt den Rahmen bei Bedarf an). */
 export function mainEl() {
