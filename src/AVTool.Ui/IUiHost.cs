@@ -31,6 +31,9 @@ public interface IUiHost
     IReadOnlyList<UiBefund> Befunde(bool schnell) => Array.Empty<UiBefund>();
     /// <summary>Wendet eine Abhilfe des Leistungstests an; Rückgabe: Meldung für den Benutzer.</summary>
     string ApplyFix(string fix) => "";
+    /// <summary>Zugriff im eigenen Netzwerk (iPad/Handy im WLAN): Zustand lesen, ein-/ausschalten, neuen Zugangscode erzeugen.
+    /// Rückgabe: verfuegbar, an, url (mit Zugangscode), adresse, qr (SVG), hinweis.</summary>
+    IDictionary<string, object?> Lan(bool? an = null, bool neuerCode = false) => new Dictionary<string, object?> { ["verfuegbar"] = false };
     /// <summary>Programmversion für die Anzeige.</summary>
     string Version => typeof(UiApi).Assembly.GetName().Version?.ToString() ?? "";
 }

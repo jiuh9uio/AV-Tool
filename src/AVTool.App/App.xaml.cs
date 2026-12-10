@@ -79,9 +79,11 @@ public partial class App : Application
         }
         var win = new WebFenster(selbsttest);
         MainWindow = win;
-        UiApi.Host = new WinHost(win);
+        var host = new AVTool.Lan.LanHost(new WinHost(win));
+        UiApi.Host = host;
+        if (!selbsttest) host.StartenFallsEingeschaltet();      // Zugriff vom iPad/Handy, falls in den Einstellungen eingeschaltet
         Leistung.AnzeigeSpeicher = win.AnzeigeSpeicherMb;
-        win.Closed += (_, _) => { try { Db.CloseDb(); } catch { /* beim Beenden */ } Shutdown(0); };
+        win.Closed += (_, _) => { try { host.Stoppen(); } catch { /* beim Beenden */ } try { Db.CloseDb(); } catch { /* beim Beenden */ } Shutdown(0); };
         if (!selbsttest) { win.Show(); return; }
         Shutdown(await Selbsttest(win));
     }

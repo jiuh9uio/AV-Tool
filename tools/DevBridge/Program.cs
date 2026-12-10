@@ -31,6 +31,17 @@ var host = new DevHost { DataDir = Path.GetDirectoryName(Path.GetFullPath(dbPfad
 host.FolderAnswer = Path.Combine(host.DataDir, "extern");
 Directory.CreateDirectory(host.FolderAnswer);
 UiApi.Host = host;
+if (args.Contains("--lan"))
+{   // Den echten Netzwerkzugriff (wie im Programm) zusätzlich starten, um ihn im Browser zu prüfen
+    var lan = new AVTool.Lan.LanHost(host);
+    UiApi.Host = lan;
+    Db.SetCfg("LAN_PORT", port + 1);
+    Db.SetCfg("SYS_OHNE_ANMELDUNG", "1");
+    Security.SetSession("Administrator", "ADMIN", false);
+    var st = lan.Lan(true);
+    Security.SetSession("", "");
+    Console.WriteLine("LAN: " + st["url"]);
+}
 
 var listener = new HttpListener();
 listener.Prefixes.Add($"http://127.0.0.1:{port}/");

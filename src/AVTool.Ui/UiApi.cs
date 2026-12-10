@@ -279,6 +279,13 @@ public static partial class UiApi
             return new { mitPin, text = mitPin ? "Beim Start wird nach Benutzer und PIN gefragt." : "Das Programm startet ohne Anmeldung direkt in der Übersicht." };
         };
 
+        // Zugriff vom iPad/Handy im eigenen WLAN (eingebauter Server des Fensterprogramms)
+        M["lan.get"] = a =>
+        {
+            Security.Require("RICHTLINIEN");
+            return Host.Lan(a.Has("an") ? a.B("an") : null, a.B("neu"));
+        };
+
         M["app.quit"] = _ => { Host.Quit(); return true; };
 
         M["auth.login"] = a =>

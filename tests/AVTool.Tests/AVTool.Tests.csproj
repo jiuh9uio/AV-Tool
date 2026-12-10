@@ -15,5 +15,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AVTool.Core\AVTool.Core.csproj" />
     <ProjectReference Include="..\..\src\AVTool.Ui\AVTool.Ui.csproj" />
+    <ProjectReference Include="..\..\src\AVTool.Lan\AVTool.Lan.csproj" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Zuschaltbarer Zugriff im eigenen Netzwerk (WLAN): kleiner eingebauter Webserver, nur mit Zugangscode erreichbar. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>AVTool.Lan</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <ProjectReference Include="..\AVTool.Ui\AVTool.Ui.csproj" />
+  </ItemGroup>
+</Project>

@@ -216,6 +216,17 @@ Vertrag `[ANGABE FEHLT: …]` und die Prüfung meldet ROT.
   ersparter Aufwendungen). „Übernehmen" nimmt die Regelung in den Vertrag auf.
 - **Unterschrift:** druckempfindliche Tinte mit Stift oder Finger; die Unterschrift wird in die PDF eingebettet.
 
+## Zugriff vom iPad oder Handy
+
+1. Am Windows-Gerät: **Einstellungen > Zugriff vom iPad oder Handy > Einschalten**. Fragt Windows nach der Firewall,
+   „Private Netzwerke" erlauben.
+2. iPad oder Handy mit demselben WLAN verbinden, Kamera öffnen, QR-Code scannen, Link antippen.
+3. Das Programm erscheint im Browser. Tipp: in Safari über „Teilen > Zum Home-Bildschirm" ablegen.
+
+Das Programm muss am Windows-Gerät geöffnet bleiben. Der QR-Code enthält einen Zugangscode; mit „Neuer Zugangscode"
+werden alle verbundenen Geräte ausgesperrt. Die Verbindung ist nicht verschlüsselt – nur im eigenen,
+passwortgeschützten WLAN verwenden. Beide Geräte arbeiten in derselben Sitzung: Der Kundenmodus gilt für beide.
+
 ## Wenn das Programm träge wirkt
 
 **Einstellungen > Leistungstest** misst auf dem Gerät Arbeitsspeicher, Geschwindigkeit beim Speichern, Speicherort

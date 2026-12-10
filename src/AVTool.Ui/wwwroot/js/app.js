@@ -248,6 +248,31 @@ on('s-kachel', async el => {
       break;
     }
     case 'backupExtern': { const r = await call('settings.backupExtern'); if (r.meldung) await info(r.meldung); break; }
+    case 'lan': {
+      let r = await call('lan.get', {});
+      for (;;) {
+        if (!r.verfuegbar) { await info('Der Zugriff im Netzwerk steht in dieser Programmversion nicht zur Verfügung.'); break; }
+        const body = r.an
+          ? html`<div style="display:flex;gap:22px;align-items:flex-start">
+                   <div style="flex:0 0 250px;background:#fff;border-radius:14px;padding:10px;border:1px solid #d5dbe6">${r.qr ? raw(r.qr.replace('<svg ', '<svg style="width:100%;height:auto;display:block" ')) : ''}</div>
+                   <div class="msg" style="flex:1">${r.hinweis ? r.hinweis + '\n\n' : ''}1. iPad oder Handy mit demselben WLAN verbinden wie dieses Gerät.
+2. Kamera öffnen und den QR-Code scannen.
+3. Den angezeigten Link antippen – das Programm öffnet sich im Browser.
+
+Adresse: ${r.adresse}${r.weitere && r.weitere.length ? '\nWeitere Adressen dieses Geräts: ' + r.weitere.join(', ') : ''}
+
+Der QR-Code enthält einen Zugangscode – nicht weitergeben. Die Verbindung ist nicht verschlüsselt: nur im eigenen, passwortgeschützten WLAN verwenden. Fragt Windows beim ersten Einschalten nach der Firewall, bitte »Private Netzwerke« erlauben.</div>
+                 </div>`
+          : html`<div class="msg">Ausgeschaltet. Wenn Sie den Zugriff einschalten, zeigt das Programm einen QR-Code. Damit öffnen Sie das Programm auf einem iPad oder Handy im selben WLAN im Browser – mit denselben Daten.\n\nDas Programm muss dafür auf diesem Gerät geöffnet bleiben.</div>`;
+        const w = await modal({ title: 'Zugriff vom iPad oder Handy', width: r.an ? 780 : 560, body,
+          foot: html`<button class="btn" data-close="">Schließen</button>${r.an ? html`<button class="btn" data-close="neu">Neuer Zugangscode</button><button class="btn" data-close="aus">Ausschalten</button>` : html`<button class="btn primary" data-close="an">Einschalten</button>`}` });
+        if (w === 'an') r = await call('lan.get', { an: true });
+        else if (w === 'aus') r = await call('lan.get', { an: false });
+        else if (w === 'neu') { if (await ask('Neuen Zugangscode erzeugen?\n\nBereits verbundene Geräte verlieren den Zugang und müssen den neuen QR-Code scannen.')) r = await call('lan.get', { an: true, neu: true }); }
+        else break;
+      }
+      break;
+    }
     case 'anmeldung': {
       const r = await call('settings.anmeldung', {});
       const frage = r.mitPin ? 'Derzeit fragt das Programm beim Start nach Benutzer und PIN.\n\nAnmeldung ausschalten? Das Programm startet dann direkt in der Übersicht.'

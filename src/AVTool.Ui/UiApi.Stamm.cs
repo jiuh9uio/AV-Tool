@@ -108,6 +108,7 @@ public static partial class UiApi
                         T("zahlung", "Zahlung und Absage", "Zahlungsziel, Anzahlung, Personenmeldung, Stornostaffel", "einrichtung", 3),
                         T("email", "E-Mail", "Versandweg, Absender, Kopie-Adresse, SMTP-Server", "tabelle"),
                         T("smtp", "SMTP-Passwort", "Sicher in der Windows-Anmeldeinformationsverwaltung speichern", "smtp"),
+                        T("lan", "Zugriff vom iPad oder Handy", "QR-Code scannen und das Programm im WLAN auf einem zweiten Gerät bedienen", "lan"),
                         T("anmeldung", "Anmeldung beim Start", "Mit oder ohne Anmeldebildschirm und PIN starten", "anmeldung"),
                         T("benutzer", "Benutzer und PIN", "Rollen und Zugangs-PIN", "tabelle"),
                         T("backupExtern", "Externe Sicherung", "Datenbank auf einen externen Datenträger sichern", "backupExtern"),

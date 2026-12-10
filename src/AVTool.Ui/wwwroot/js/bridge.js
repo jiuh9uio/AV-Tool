@@ -28,7 +28,30 @@ export class ApiError extends Error {
 
 function roh(method, args) {
   if (wv) return new Promise(res => { const id = ++nr; offen.set(id, res); wv.postMessage({ id, method, args }); });
-  return fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, args }) }).then(r => r.json());
+  return fetch('/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ method, args }) })
+    .then(r => r.json()).then(m => { if (m && m.open && m.open.length) dateienAnbieten(m.open); return m; });
+}
+
+// Im Browser (iPad/Handy): Dateien, die das Programm sonst selbst öffnet (z. B. PDF), zum Antippen anbieten.
+function dateienAnbieten(liste) {
+  const alt = document.getElementById('dl-angebot'); if (alt) alt.remove();
+  const d = document.createElement('div');
+  d.id = 'dl-angebot';
+  d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(12,21,40,.55);display:flex;align-items:center;justify-content:center';
+  const k = document.createElement('div');
+  k.style.cssText = 'background:#fff;border-radius:18px;padding:26px 28px;width:520px;max-width:92vw;font:16px system-ui,sans-serif;color:#16233f';
+  const h = document.createElement('div'); h.textContent = 'Dokument bereit'; h.style.cssText = 'font-size:22px;font-weight:600;margin-bottom:14px';
+  k.appendChild(h);
+  for (const f of liste) {
+    const a = document.createElement('a');
+    a.href = f.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = f.name + ' öffnen';
+    a.style.cssText = 'display:block;background:#0e7c6b;color:#fff;text-decoration:none;font-weight:600;text-align:center;padding:16px;border-radius:12px;margin-bottom:10px';
+    k.appendChild(a);
+  }
+  const z = document.createElement('button'); z.textContent = 'Schließen';
+  z.style.cssText = 'display:block;width:100%;background:#fff;border:1.5px solid #c9d1de;font:600 16px system-ui,sans-serif;padding:14px;border-radius:12px;color:#16233f';
+  z.addEventListener('click', () => d.remove());
+  k.appendChild(z); d.appendChild(k); document.body.appendChild(d);
 }
 
 /** Ruft den Kern auf. Ergebnis: result; Fehler: ApiError mit kind app | auth | bug. */

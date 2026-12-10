@@ -8,6 +8,19 @@ kein Excel, kein Browser, kein Server, kein .NET erforderlich.
 - Windows meldet beim ersten Start möglicherweise einen unbekannten Herausgeber (die EXE ist nicht signiert):
   „Weitere Informationen" > „Trotzdem ausführen".
 
+### Neu in 3.2.0 – Zugriff vom iPad oder Handy
+- **Einstellungen > Zugriff vom iPad oder Handy:** einschalten, QR-Code mit dem iPad scannen, Link antippen – das
+  Programm öffnet sich dort im Browser mit denselben Daten. Standardmäßig ausgeschaltet.
+- Das Programm muss auf dem Windows-Gerät geöffnet bleiben; beide Geräte müssen im selben WLAN sein. Windows fragt
+  beim ersten Einschalten nach der Firewall: „Private Netzwerke" erlauben.
+- Zugang nur mit dem Zugangscode aus dem QR-Code (wird auf dem Gerät gemerkt); „Neuer Zugangscode" sperrt alle
+  bisher verbundenen Geräte aus. **Die Verbindung ist nicht verschlüsselt (http)** – nur im eigenen,
+  passwortgeschützten WLAN verwenden, nicht in Gäste- oder öffentlichen Netzen.
+- PDFs öffnen sich auf dem iPad als Download; Datei-/Ordnerauswahl, Datensicherung auf externe Datenträger und
+  „Beenden" gibt es nur am Windows-Gerät. Beide Geräte teilen sich eine Sitzung (auch den Kundenmodus).
+- Geprüft per automatischem Test und in Chromium im iPad-Format; auf einem echten iPad (Safari) und mit echter
+  Windows-Firewall nicht erprobt.
+
 ### Neu in 3.1.1
 - **Start ohne Anmeldung:** Das Programm öffnet direkt die Übersicht (Einzelplatz). Wer die Anmeldung mit Benutzer
   und PIN wieder möchte: „Einstellungen > Anmeldung beim Start". Der Kundenmodus wird weiterhin nur mit der PIN

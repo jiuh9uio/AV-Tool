@@ -56,3 +56,11 @@ ersetzt nur Platzhalter. Eine KI-Anbindung ist nicht enthalten und für keine Fu
 | Zugangsdaten | SMTP-Passwort in der Windows-Anmeldeinformationsverwaltung (Credential Manager), nie in der Datenbank | Outlook-Weg braucht kein gespeichertes Passwort |
 | Datensicherung | tägliche automatische Kopie und nach jedem Vertragsabschluss; manuell; externer Datenträger | Dokumentenordner zusätzlich mitsichern (Ordner `AVTool-Daten` kopieren) |
 | Löschkonzept | Anonymisierung von Kunden nach Ablauf der konfigurierten Frist (nur ADMIN, protokolliert) | Dokumente und alte Sicherungen organisatorisch löschen; Frist mit Steuerberater abstimmen |
+
+## Zugriff im Netzwerk (ab 3.2.0, zuschaltbar)
+
+`src/AVTool.Lan`: eingebauter Webserver (Kestrel), standardmäßig aus. Er liefert dieselben eingebetteten
+Oberflächendateien und leitet `POST /api` an `UiApi.Call` weiter. Zugang nur mit einem 128-Bit-Zugangscode
+(QR-Code → Cookie, HttpOnly, SameSite=Strict); fremde Ursprünge werden bei `/api` abgewiesen. Unverschlüsselt (http).
+`LanHost` umhüllt den Windows-Host: Fernaufrufe öffnen keine Fenster am Hauptgerät, sondern erhalten Dateien als
+zeitlich begrenzten Download. Sitzung und Kundenmodus sind programmweit (eine Sitzung für alle Geräte).
