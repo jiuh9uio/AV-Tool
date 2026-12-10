@@ -145,6 +145,12 @@ public sealed class WinHost : IUiHost
         if (Environment.GetEnvironmentVariable("AVTOOL_SELBSTTEST") == "1") return;
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
     }
+    /// <summary>PDF anzeigen und Druckdialog öffnen (Druckerauswahl durch den Benutzer).</summary>
+    public void PrintFile(string path)
+    {
+        if (Environment.GetEnvironmentVariable("AVTOOL_SELBSTTEST") == "1") return;
+        _win.Dispatcher.Invoke(() => new DruckFenster(path, _win).Show());
+    }
     public string? PickFolder(string title)
     {
         var d = new Microsoft.Win32.OpenFolderDialog { Title = title };
